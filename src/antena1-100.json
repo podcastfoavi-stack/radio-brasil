@@ -1,0 +1,802 @@
+[
+  {
+    "rank": 1,
+    "titulo": "Too Sweet",
+    "artista": "Hozier",
+    "album": "Unheard",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/hozier.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/HOZIER--TOO-SWEET-mp3-20240426190305.mp3"
+  },
+  {
+    "rank": 2,
+    "titulo": "If You Don't Want My Love",
+    "artista": "Jalen Ngonda",
+    "album": "Come Around and Love Me",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/jalen-ngonda-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JALEN-NGONDA--IF-YOU-DONT-WANT-MY-LOVE-mp3-20240826190809.mp3"
+  },
+  {
+    "rank": 3,
+    "titulo": "Ordinary",
+    "artista": "Alex Warren",
+    "album": "You'll Be Alright, Kid (Chapter 1)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/alex-warren-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ALEX-WARREN--ORDINARY-mp3-20250512180144.mp3"
+  },
+  {
+    "rank": 4,
+    "titulo": "Die With A Smile",
+    "artista": "Bruno Mars",
+    "album": "Die With A Smile",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/lady-gaga-e-bruno-mars-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BRUNO-MARS-e-LADY-GAGA--DIE-WITH-A-SMILE-mp3-20240826191811.mp3"
+  },
+  {
+    "rank": 5,
+    "titulo": "Solo",
+    "artista": "Myles Smith",
+    "album": "You Promised A Lifetime",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/YouPromisedALifetime2024.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MYLES-SMITH--SOLO-mp3-20240812184219.mp3"
+  },
+  {
+    "rank": 6,
+    "titulo": "Glowin'",
+    "artista": "Miami Horror",
+    "album": "We Always Had Tomorrow",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/miami-horror-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MIAMI-HORROR--GLOWIN-mp3-20250324153317.mp3"
+  },
+  {
+    "rank": 7,
+    "titulo": "Heart Of Gold",
+    "artista": "Shawn Mendes",
+    "album": "Shawn",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/shawn-mendes-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/SHAWN-MENDES--HEART-OF-GOLD-mp3-20250127185205.mp3"
+  },
+  {
+    "rank": 8,
+    "titulo": "My Eyes Adored You",
+    "artista": "The Imaginaries",
+    "album": "My Eyes Adored You",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/the-imaginaries-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/THE-IMAGINARIES--MY-EYES-ADORED-YOU-mp3-20250415183015.mp3"
+  },
+  {
+    "rank": 9,
+    "titulo": "Good News",
+    "artista": "Shaboozey",
+    "album": "Good News",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/shaboozey-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/SHABOOZEY--GOOD-NEWS-mp3-20250415182341.mp3"
+  },
+  {
+    "rank": 10,
+    "titulo": "Mystical Magical",
+    "artista": "Benson Boone",
+    "album": "American Heart",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/benson-boone-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BENSON-BOONE--MYSTICAL-MAGICAL-mp3-20250804140608.mp3"
+  },
+  {
+    "rank": 11,
+    "titulo": "The Door",
+    "artista": "Teddy Swims",
+    "album": "I've Tried Everything But Therapy (Part 1) [Live]",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/teddyswins.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TEDDY-SWIMS--THE-DOOR-mp3-20240408142027.mp3"
+  },
+  {
+    "rank": 12,
+    "titulo": "House On Fire",
+    "artista": "Linda Elys",
+    "album": "House On Fire",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/houseonfire-2023.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/LINDA-ELYS--HOUSE-ON-FIRE-mp3-20240812184013.mp3"
+  },
+  {
+    "rank": 13,
+    "titulo": "Next Summer",
+    "artista": "Damiano David",
+    "album": "Funny Little Fears",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/damiano-david-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/DAMIANO-DAVID--NEXT-SUMMER--mp3-20250811173027.mp3"
+  },
+  {
+    "rank": 14,
+    "titulo": "Purple",
+    "artista": "Hollow Coves",
+    "album": "Purple",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/2-80.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/HOLLOW-COVES--PURPLE-2-mp3-20221024151409.mp3"
+  },
+  {
+    "rank": 15,
+    "titulo": "I Wanna Dance With Somebody",
+    "artista": "Whitney Houston",
+    "album": "Whitney",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/whitney-houston-20710-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/WHITNEY-HOUSTON--I-WANNA-DANCE-WITH-SOMEBODY-mp3-20220321182614.mp3"
+  },
+  {
+    "rank": 16,
+    "titulo": "Honey",
+    "artista": "Lenny Kravitz",
+    "album": "Blue Electric Light",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/lenny-kravitz-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/LENNY-KRAVITZ--HONEY-mp3-20241212150702.mp3"
+  },
+  {
+    "rank": 17,
+    "titulo": "Espresso",
+    "artista": "Sabrina Carpenter",
+    "album": "Espresso",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/espresso.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/SABRINA-CARPENTER--ESPRESSO-mp3-20240503182214.mp3"
+  },
+  {
+    "rank": 18,
+    "titulo": "Lonely Dancers",
+    "artista": "Conan Gray",
+    "album": "Found Heaven",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/conan-gray-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/CONAN-GRAY--LONELY-DANCERS-mp3-20240927215146.mp3"
+  },
+  {
+    "rank": 19,
+    "titulo": "Scared To Start",
+    "artista": "Michael Marcagi",
+    "album": "American Romance",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/americanromance-michaelmacargi.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MICHAEL-MARCAGI--SCARED-TO-START-mp3-20240701145548.mp3"
+  },
+  {
+    "rank": 20,
+    "titulo": "Beautiful World",
+    "artista": "Michael Bolton",
+    "album": "Spark Of Light",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/michaelbolton.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MICHAEL-BOLTON-e-JUSTIN-JESSO--BEAUTIFUL-WORLD-mp3-20230627135630.mp3"
+  },
+  {
+    "rank": 21,
+    "titulo": "New Light",
+    "artista": "John Mayer",
+    "album": "New Light",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/2-8.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Y2mate-mp3-20220202153349.mp3"
+  },
+  {
+    "rank": 22,
+    "titulo": "Love Don't Let Me Go",
+    "artista": "Angelina Jordan",
+    "album": "Love Don't Let Me Go",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/cover-angelina.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ANGELINA-JORDAN--LOVE-DONT-LET-ME-GO-mp3-20231024231501.mp3"
+  },
+  {
+    "rank": 23,
+    "titulo": "All The Love That I Ever Needed",
+    "artista": "James Blunt",
+    "album": "Who We Used to Be",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/jamesblunt.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JAMES-BLUNT--ALL-THE-LOVE-THAT-I-EVER-NEEDED-mp3-20231113195532.mp3"
+  },
+  {
+    "rank": 24,
+    "titulo": "Lover Come Back",
+    "artista": "City and Colour",
+    "album": "If I Should Go Before You",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-CC.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/CITY-AND-COLOUR--LOVE-COME-BACK-mp3-20211112151516.mp3"
+  },
+  {
+    "rank": 25,
+    "titulo": "Heart Of Glass (Coeur De Verre)",
+    "artista": "DO Not DO",
+    "album": "Emily in Paris Season 4 (Soundtrack from the Netflix Series)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/do-not-do-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/HEART-OF-GLASS--COER-DE-VERRE-mp3-20250602173425.mp3"
+  },
+  {
+    "rank": 26,
+    "titulo": "Birds Of A Feather",
+    "artista": "Billie Eilish",
+    "album": "Hit Me Hard and Soft",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Hit-Me-Hard-and-Soft-2024.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BILLIE-EILISH--BIRDS-OF-A-FEATHER-mp3-20240816200649.mp3"
+  },
+  {
+    "rank": 27,
+    "titulo": "Save Your Tears",
+    "artista": "The Weeknd",
+    "album": "After Hours",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/TheWeekndAlbum.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview113/v4/0d/d7/34/0dd73495-42f6-b2e6-f11a-63ec679c35c9/mzaf_5057300326155274103.plus.aac.p.m4a"
+  },
+  {
+    "rank": 28,
+    "titulo": "Day In Day Out",
+    "artista": "George Cosby",
+    "album": "Day In Day Out",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-72.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Y2mate-mp3-20220413144238.mp3"
+  },
+  {
+    "rank": 29,
+    "titulo": "Beautiful Colors",
+    "artista": "OneRepublic",
+    "album": "Beautiful Colors EP",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/onerepublic-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ONEREPUBLIC--BEAUTIFUL-COLORS-mp3-20251211180636.mp3"
+  },
+  {
+    "rank": 30,
+    "titulo": "Man I Need",
+    "artista": "Olivia Dean",
+    "album": "The Art of Loving",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/olivia-dean-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/OLIVIA-DEAN--MAN-I-NEED-mp3-20251119184942.mp3"
+  },
+  {
+    "rank": 31,
+    "titulo": "Flowers",
+    "artista": "Miley Cyrus",
+    "album": "Endless Summer Vacation",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/miley.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MILEY-CYRUS--FLOWERS-mp3-20230206185445.mp3"
+  },
+  {
+    "rank": 32,
+    "titulo": "Forget Me",
+    "artista": "Lewis Capaldi",
+    "album": "Sad Songs 2022",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-122.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Y2mate-mp3-20220928151524.mp3"
+  },
+  {
+    "rank": 33,
+    "titulo": "Advice For The Young At Heart",
+    "artista": "Tears for Fears",
+    "album": "The Seeds of Love",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/tears-for-fears-3396-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TEARS-FOR-FEARS--ADVICE-FOR-THE-YOUNG-AT-HEART-mp3-20211110184516.mp3"
+  },
+  {
+    "rank": 34,
+    "titulo": "Moonshine",
+    "artista": "Young Gun Silver Fox",
+    "album": "Moonshine",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/ygsf-moonshine.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MOONSHINE--YOUNG-GUN-SILVER-FOX-mp3-20240325224211.mp3"
+  },
+  {
+    "rank": 35,
+    "titulo": "Coming Around Again",
+    "artista": "Alanis Morissette",
+    "album": "Coming Around Again",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/alanis-morissette-carly-simon-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ALANIS-MORISSETTE-e-CARLY-SIMON--COMING-AROUND-AGAIN-mp3-20250908163200.mp3"
+  },
+  {
+    "rank": 36,
+    "titulo": "Do You Remember",
+    "artista": "Phil Collins",
+    "album": "...But Seriously",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/phil-collins-538-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/PHIL-COLLINS--DO-YOU-REMEMBER-mp3-20220708132053.mp3"
+  },
+  {
+    "rank": 37,
+    "titulo": "Everybody's Changing",
+    "artista": "Keane",
+    "album": "Hopes and Fears",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Keane-Hopes_and_Fears.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/KEANE--EVERYBODYS-CHANGING-mp3-20211130130248.mp3"
+  },
+  {
+    "rank": 38,
+    "titulo": "As It Was",
+    "artista": "Harry Styles",
+    "album": "Harry’s House",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-70.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Y2mate-mp3-20220408172201.mp3"
+  },
+  {
+    "rank": 39,
+    "titulo": "Really Wanna Be With You",
+    "artista": "Durand Jones & The Indication",
+    "album": "Flowers",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/durand-jones-e-the-indication-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/DURAND-JONES-e-THE-INDICATIONS-REALLY-WANNA-BE-WITH-YOU-mp3-20251119185248.mp3"
+  },
+  {
+    "rank": 40,
+    "titulo": "Forbidden Road",
+    "artista": "Robbie Williams",
+    "album": "Better Man (Original Motion Picture Soundtrack)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/robbie-williams-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ROBBIE-WILLIAMS--FORBIDDEN-ROAD-mp3-20251211180929.mp3"
+  },
+  {
+    "rank": 41,
+    "titulo": "These Walls",
+    "artista": "Dua Lipa",
+    "album": "Radical Optimism",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/radical-optmism.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/DUA-LIPA--THESE-WALLS-mp3-20240507153621.mp3"
+  },
+  {
+    "rank": 42,
+    "titulo": "WAITING FOR A STAR TO FALL",
+    "artista": "Boy Meets Girl",
+    "album": "Reel Life",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/BoyMeetsGirl-Album.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BOY-MEETS-GIRL--WAITING-FOR-A-STAR-TO-FALL-mp3-20200629203036.mp3"
+  },
+  {
+    "rank": 43,
+    "titulo": "Set Fire To The Rain",
+    "artista": "Adele",
+    "album": "21",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/21Imagem.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/audio_mp3-0286338001441993426.mp3"
+  },
+  {
+    "rank": 44,
+    "titulo": "Fight Another Day",
+    "artista": "James Morrison",
+    "album": "Fight Another Day",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/james-morrison-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JAMES-MORRISON--FIGHT-ANOTHER-DAY-mp3-20251124175017.mp3"
+  },
+  {
+    "rank": 45,
+    "titulo": "End of the World",
+    "artista": "Miley Cyrus",
+    "album": "Something Beautiful",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/miley-cyrus-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MILEY-CYRUS--END-OF-THE-WORLD-mp3-20250930154319.mp3"
+  },
+  {
+    "rank": 46,
+    "titulo": "SNAP",
+    "artista": "Rosa Linn",
+    "album": "SNAP",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-153.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ROSA-LINN--SNAP-mp3-20221212123640.mp3"
+  },
+  {
+    "rank": 47,
+    "titulo": "Until I Found You",
+    "artista": "Stephen Sanchez",
+    "album": "SINGLE/EP",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Stephen-Sanchez.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/STEPHEN-SANCHEZ--UNTIL-I-FOUND-YOU-mp3-20230106201840.mp3"
+  },
+  {
+    "rank": 48,
+    "titulo": "Forever",
+    "artista": "Goo Goo Dolls",
+    "album": "Long Time Friends",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Alessi.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ALESSI--FOREVER-mp3-20211025183854.mp3"
+  },
+  {
+    "rank": 49,
+    "titulo": "Girls Go Wild",
+    "artista": "LP",
+    "album": "Heart to Mouth",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/lp-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/LP--GIRLS-GO-WILD-mp3-20200403180143.mp3"
+  },
+  {
+    "rank": 50,
+    "titulo": "Burning Down",
+    "artista": "Alex Warren",
+    "album": "You'll Be Alright, Kid (Chapter 1)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/alex-warren-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ALEX-WARREN-e-JOE-JONAS--BURNING-DOWN-mp3-20250324153756.mp3"
+  },
+  {
+    "rank": 51,
+    "titulo": "Every Breath You Take",
+    "artista": "Police",
+    "album": "Synchronicity",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-21.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/POLICE--EVERY-BREATH-YOU-TAKE-mp3-20220211175225.mp3"
+  },
+  {
+    "rank": 52,
+    "titulo": "Take Me To Church",
+    "artista": "Hozier",
+    "album": "Take Me To Church",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Hozier.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/audio_mp3-7980014339.mp3"
+  },
+  {
+    "rank": 53,
+    "titulo": "Blades",
+    "artista": "Arlo Parks",
+    "album": "My Soft Machine",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/arlo-blades.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ARLO-PARKS--BLADES-mp3-20230606214532.mp3"
+  },
+  {
+    "rank": 54,
+    "titulo": "Slave To Love",
+    "artista": "Bryan Ferry",
+    "album": "Boys and Girls",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/bryan-ferry-404-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BRYAN-FERRY--SLAVE-TO-LOVE-mp3-20201223191828.mp3"
+  },
+  {
+    "rank": 55,
+    "titulo": "Bad Dreams",
+    "artista": "Teddy Swims",
+    "album": "I've Tried Everything but Therapy (Part 2)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/teddy-swims-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TEDDY-SWIMS--BAD-DREAMS-mp3-20250715165350.mp3"
+  },
+  {
+    "rank": 56,
+    "titulo": "Falling",
+    "artista": "Coldplay",
+    "album": "LÉON",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/leon-21393-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/LEON--FALLING-mp3-20200403180203.mp3"
+  },
+  {
+    "rank": 57,
+    "titulo": "Africa",
+    "artista": "Toto",
+    "album": "Toto IV",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Toto.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TOTO--AFRICA-mp3-20211122183907.mp3"
+  },
+  {
+    "rank": 58,
+    "titulo": "Higher Than The Sun",
+    "artista": "Tom Speight",
+    "album": "The Best of Keane",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/keane-3334-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/KEANE--HIGHER-THAN-THE-SUN-mp3-20220511150126.mp3"
+  },
+  {
+    "rank": 59,
+    "titulo": "You",
+    "artista": "LUSAINT",
+    "album": "Valentine",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/jim-brickman-tara-maclean-21303-iTunes.jpg",
+    "audioUrl": null
+  },
+  {
+    "rank": 60,
+    "titulo": "(I've Had) The Time Of My Life",
+    "artista": "Jennifer Warnes",
+    "album": "Dirty Dancing",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/bill-medley-jennifer-warnes-20990-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BILL-MEDLEY-e-J-mp3-20211203175825.mp3"
+  },
+  {
+    "rank": 61,
+    "titulo": "STEPPIN OUT",
+    "artista": "Seal",
+    "album": null,
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/undefined",
+    "audioUrl": null
+  },
+  {
+    "rank": 62,
+    "titulo": "The Perfect Life",
+    "artista": "Moby",
+    "album": "Innocents",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/moby-wayne-coyne-20861-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MOBY--THE-PERFECT-LIFE-mp3-20201223194223.mp3"
+  },
+  {
+    "rank": 63,
+    "titulo": "Leave The Door Open",
+    "artista": "Silk Sonic",
+    "album": "Leave The Door Open",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/silk-sonic-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/y2mate-mp3-20210415180423.mp3"
+  },
+  {
+    "rank": 64,
+    "titulo": "Would Ya",
+    "artista": "Christopher",
+    "album": "A Beautiful Life (Music From The Netflix Film)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/christopher-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/CHISTOPHER--WOULD-YA-mp3-20251211175144.mp3"
+  },
+  {
+    "rank": 65,
+    "titulo": "Stars",
+    "artista": "Simply Red",
+    "album": "Songs of Love",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/simply-red-4269-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/SIMPLY-RED--STARS-mp3-20200630031429.mp3"
+  },
+  {
+    "rank": 66,
+    "titulo": "Only Love Can Hurt Like This",
+    "artista": "Paloma Faith",
+    "album": "A Perfect Contradiction",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/paloma-faith-3344-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/fcf943d623b47c8e842c437dbacdadd0.mp3"
+  },
+  {
+    "rank": 67,
+    "titulo": "Cold Heart",
+    "artista": "Elton John",
+    "album": "Cold Heart",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Cold-Heart-PNAU-Remix-Elton-John-Dua-Lipa.jpeg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ELTON-JOHN-E-DUA-LIPA--COLD-HEART-mp3-20221219152305.mp3"
+  },
+  {
+    "rank": 68,
+    "titulo": "Just Can't Say Goodbye",
+    "artista": "Lionel Richie",
+    "album": "Renaissance",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Renaissance.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/audio_mp3-0557621001438090225.mp3"
+  },
+  {
+    "rank": 69,
+    "titulo": "Torn",
+    "artista": "Natalie Imbruglia",
+    "album": "Left of the Middle",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/natalie.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/NATALIE-IMBRUGLIA--TORN-mp3-20201223193503.mp3"
+  },
+  {
+    "rank": 70,
+    "titulo": "Lea",
+    "artista": "Sabrina Carpenter",
+    "album": "Fahrenheit",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Fahrenheit.jpg",
+    "audioUrl": null
+  },
+  {
+    "rank": 71,
+    "titulo": "True",
+    "artista": "Spandau Ballet",
+    "album": "True",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-38.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Error uploading file. Code: "
+  },
+  {
+    "rank": 72,
+    "titulo": "HUNGRY EYES",
+    "artista": "Eric Carmen",
+    "album": "Eric Carmen: The Definitive Collection (Remastered)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Album-EricCarmen.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ERIC-CARMEN--HUNGRY-EYES-mp3-20201223212223.mp3"
+  },
+  {
+    "rank": 73,
+    "titulo": "No Promises",
+    "artista": "Icehouse",
+    "album": "Measure for Measure",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/measure.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ICE-HOUSE--NO-PROMISES-mp3-20200629202642.mp3"
+  },
+  {
+    "rank": 74,
+    "titulo": "Love Is On The Line",
+    "artista": "Jack Savoretti",
+    "album": "Singing to Strangers",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/jack-savoretti-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JACK-SAVORETTI--LOVE-IS-ON-THE-LINE-mp3-20190719142743.mp3"
+  },
+  {
+    "rank": 75,
+    "titulo": "High",
+    "artista": "A-HA",
+    "album": "Back to Bedlam",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/james-blunt-1898-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JAMES-BLUNT--HIGH-mp3-20221122143348.mp3"
+  },
+  {
+    "rank": 76,
+    "titulo": "Come Undone",
+    "artista": "Duran Duran",
+    "album": "The Wedding Album",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/duran-duran-287-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/DURAN-DURAN--COME-UNDONE-mp3-20211109190607.mp3"
+  },
+  {
+    "rank": 77,
+    "titulo": "Everytime You Go Away",
+    "artista": "Paul Young",
+    "album": "The Secret Of Association",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/paul-young-2837-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/PAUL-YOUNG--EVERYTIME-YOU-GO-AWAY-REMIX-mp3-20200630030324.mp3"
+  },
+  {
+    "rank": 78,
+    "titulo": "Dream A Little Dream Of Me",
+    "artista": "Nicole Kidman",
+    "album": "The Undoing (Soundtrack From The HBO® Series)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/nicole.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/NICOLE-KIDMAN--DREAM-A-LITTLE-DREAM-OF-ME-mp3-20240202151628.mp3"
+  },
+  {
+    "rank": 79,
+    "titulo": "Hazard",
+    "artista": "Richard Marx",
+    "album": "Rush Street",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/richard-marx-2091-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/audio_mp3-4640014337.mp3"
+  },
+  {
+    "rank": 80,
+    "titulo": "Anti Hero",
+    "artista": "Taylor Swift",
+    "album": "Midnights",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/2-81.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TAYLOR-SWIFT--ANTI-HERO-mp3-20221219152406.mp3"
+  },
+  {
+    "rank": 81,
+    "titulo": "Trouble",
+    "artista": "Lindsey Buckingham",
+    "album": "Law and Order",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/A-lbum-Lindsey.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/LINDSEY-BUCKINGHAM--TROUBLE-mp3-20211217123731.mp3"
+  },
+  {
+    "rank": 82,
+    "titulo": "It's My Life",
+    "artista": "Talk Talk",
+    "album": "It's My Life (Remastered 1997)",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/talk-talk-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/TALK-TALK--ITS-MY-LIFE-mp3-20200629203728.mp3"
+  },
+  {
+    "rank": 83,
+    "titulo": "A Thousand Miles",
+    "artista": "Vanessa Carlton",
+    "album": "Be Not Nobody",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-26.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/VANESSA-CARLTON--A-THOUSAND-MILES-mp3-20220217145404.mp3"
+  },
+  {
+    "rank": 84,
+    "titulo": "Wonderful Life",
+    "artista": "Black",
+    "album": "Wonderful Life",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/Album-Black.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BLACK--WONDERFUL-LIFE-1-mp3-20201223212828.mp3"
+  },
+  {
+    "rank": 85,
+    "titulo": "Play This Song",
+    "artista": "Mariah Carey",
+    "album": "Here for It All",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/mariah-carey-anderson-paak-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MARIAH-CAREY--PLAY-THIS-SONG-FEAT-mp3-20251119155655.mp3"
+  },
+  {
+    "rank": 86,
+    "titulo": "Human Nature",
+    "artista": "Michael Jackson",
+    "album": "Thriller",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/michael-jackson-427-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Error uploading file. Code: "
+  },
+  {
+    "rank": 87,
+    "titulo": "I Still Haven't Found What I'm Looking For",
+    "artista": "U2",
+    "album": "The Joshua Tree",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/u2-467-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/U2--I-STILL-HAVENT-FOUND-WHAT-IM-LOOKING-mp3-20211104131157.mp3"
+  },
+  {
+    "rank": 88,
+    "titulo": "When I Was Your Man",
+    "artista": "Bruno Mars",
+    "album": "Unorthodox Jukebox",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/bruno-mars-3301-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/audio_mp3-0397788001442234093.mp3"
+  },
+  {
+    "rank": 89,
+    "titulo": "The Way It Is",
+    "artista": "Bruce Hornsby",
+    "album": "The Way It Is",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/brucehornsby.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/BRUCE-HORNSBY--THE-WAY-IT-IS-mp3-20201223193121.mp3"
+  },
+  {
+    "rank": 90,
+    "titulo": "TALK TO ME",
+    "artista": "Damiano David",
+    "album": null,
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/undefined",
+    "audioUrl": null
+  },
+  {
+    "rank": 91,
+    "titulo": "Anger Never Dies",
+    "artista": "Hooverphonic",
+    "album": "The Night Before",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/hooverphonic.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/043e878bc82c7f8f6ab3a9a4b12ec409.mp3"
+  },
+  {
+    "rank": 92,
+    "titulo": "Losing My Religion",
+    "artista": "R.E.M.",
+    "album": "Kult Records Presents \"Losing My Religion\"",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/r-e-m-0-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/REM--LOSING-MY-RELIGION-mp3-20211103185244.mp3"
+  },
+  {
+    "rank": 93,
+    "titulo": "By My Side",
+    "artista": "INXS",
+    "album": "X",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/inxsX.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/INXS--BY-MY-SIDE-mp3-20210111190430.mp3"
+  },
+  {
+    "rank": 94,
+    "titulo": "Everything",
+    "artista": "Michael Bublé",
+    "album": "Call Me Irresponsible",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/michael-buble-2906-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/MICHAEL-BUBLE--EVERYTHING-mp3-20200612144734.mp3"
+  },
+  {
+    "rank": 95,
+    "titulo": "Reggae Night",
+    "artista": "Jimmy Cliff",
+    "album": "The Power and the Glory",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-27.png",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/JIMMY-CLIFF--REGGAE-NIGHT-mp3-20220805184242.mp3"
+  },
+  {
+    "rank": 96,
+    "titulo": "No Roots",
+    "artista": "Alice Merton",
+    "album": "No Roots",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/alice-merton-20363-iTunes.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/apple-assets-us-std-000001/AudioPreview118/v4/34/8d/94/348d949f-66b9-3524-60fc-2a2e2fe9d487/mzaf_5159147177827435059.plus.aac.p.m4a"
+  },
+  {
+    "rank": 97,
+    "titulo": "OH L'AMOUR",
+    "artista": "Erasure",
+    "album": null,
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/undefined",
+    "audioUrl": null
+  },
+  {
+    "rank": 98,
+    "titulo": "Always",
+    "artista": "Gavin James",
+    "album": "Only Ticket Home",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/gavin-james-21344-iTunes.jpg",
+    "audioUrl": "https://itunes.apple.com/br/album/only-ticket-home/1429812133"
+  },
+  {
+    "rank": 99,
+    "titulo": "Spending My Time",
+    "artista": "Roxette",
+    "album": "Joyride",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/roxette-4255-iTunes.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/ROXETTE--SPENDING-MY-TIME-mp3-20210305201807.mp3"
+  },
+  {
+    "rank": 100,
+    "titulo": "As Long as You Love Me",
+    "artista": "Backstreet Boys",
+    "album": "Backstreet Boys",
+    "capa": "https://a1media.antena1.com.br/image/album/300x300/1-85.jpg",
+    "audioUrl": "https://a1media.antena1.com.br/audio/mp3/Error uploading file. Code: "
+  }
+]
