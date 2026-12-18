@@ -74,7 +74,12 @@ import {
   buildLedDisplaySequence,
   shouldKeepMatchWithScorers,
   cleanScorerPlayerNameOnly,
-  isValidPlayerName
+  isValidPlayerName,
+  selectHomeNbaGameForDisplay,
+  isGenericAoVivoPlaceholder,
+  stripPermittedLiveTagsFromTitle,
+  splitCastHostArtistSong,
+  getDailyZodiacSignInfo
 } from './utils/radio-rules.ts';
 
 export type TickerTopicFilter =
@@ -161,7 +166,10 @@ export type TickerTopicFilter =
   | 'milhas123'
   | 'goal_mercado'
   | 'revistaoeste_noticias'
-  | 'climatempo_noticias';
+  | 'climatempo_noticias'
+  | 'estradas_noticias'
+  | 'terra_noticias'
+  | 'horoscopo_dia';
 
 declare global {
   interface Window {
@@ -779,16 +787,16 @@ export function initRadioRuntime() {
   function isMusicaRealValida(cantor: string, musica: string): boolean {
     if (!musica || !cantor) return false;
     if (isBlockedClientAd(cantor) || isBlockedClientAd(musica)) return false;
+    if (isGenericAoVivoPlaceholder(cantor, musica)) return false;
     if (isIntervaloTrack(cantor, musica)) return false;
-    const combinedRaw = `${cantor} ${musica}`
-      .replace(/[\(\[\{]\s*radio\s+(?:edit|mix|version|cut)\s*[\)\]\}]/gi, ' ')
-      .replace(/\bradio\s+(?:edit|mix|version|cut)\b/gi, ' ');
+    const combinedRaw = stripPermittedLiveTagsFromTitle(`${cantor} ${musica}`);
     const combined = combinedRaw
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toUpperCase();
-    if (/\bBLOCO\w*\b/i.test(combined) || combined.includes('BLOCO')) return false;
+    if (/\bBLOCO\w*\b/i.test(combined)) return false;
     if (/\bHORA CERTA\b/i.test(combined) || /\bPAODIARIO\b/i.test(combined) || /\bPAO DIARIO\b/i.test(combined)) return false;
+    const wordBoundTokens = new Set(['RADIO', 'STREAM', 'PROGRAMA', 'COMERCIAL', 'BLOCO']);
     const blacklist = [
       'MODELO',
       'AUTODJ',
@@ -802,7 +810,6 @@ export function initRadioRuntime() {
       '24 HORAS',
       'CARREGANDO',
       'CONECTANDO',
-      'AO VIVO',
       'COMERCIAL',
       'STREAM',
       'VOXHD',
@@ -843,7 +850,11 @@ export function initRadioRuntime() {
       'REPORTER BRASIL'
     ];
     for (const token of blacklist) {
-      if (combined.includes(token)) return false;
+      if (wordBoundTokens.has(token)) {
+        if (new RegExp(`\\b${token}\\b`, 'i').test(combined)) return false;
+      } else if (combined.includes(token)) {
+        return false;
+      }
     }
     if (/^\d+\s*\./.test(cantor.trim()) || normBreakText(cantor) === normBreakText(musica) || cantor.includes('[')) return false;
     if (musica.trim().length < 2 || cantor.trim().length < 2) return false;
@@ -858,7 +869,11 @@ export function initRadioRuntime() {
     if (!cleanRaw || cleanRaw.length < 5 || isBlockedClientAd(cleanRaw) || isJournalismProgramName(cleanRaw)) return null;
     const normAll = normBreakText(cleanRaw);
     if (!normAll) return null;
-    if (Object.keys(OFFICIAL_PROGRAM_DISPLAY_MAP).some((pk) => normAll === pk || normAll.startsWith(`${pk} `))) return null;
+    const splitTrack = splitCastHostArtistSong(cleanRaw);
+    if (!splitTrack) return null;
+    const normArtistOnly = normBreakText(splitTrack.artist);
+    const normSongOnly = normBreakText(splitTrack.song);
+    if (Object.keys(OFFICIAL_PROGRAM_DISPLAY_MAP).some((pk) => normAll === pk || normArtistOnly === pk || normSongOnly === pk)) return null;
     if (
       /^\d+[a-z]?(?:\s+\d+)*$/i.test(normAll) ||
       /^\d+\s*[\.\-–]\s*/.test(cleanRaw) ||
@@ -870,10 +885,8 @@ export function initRadioRuntime() {
     for (const phrase of INTERVAL_SPECIFIC_PHRASES) {
       if (hasIntervalToken(normAll, phrase)) return null;
     }
-    const sepMatch = cleanRaw.match(/^(.+?)\s+[-–]\s+(.+?)$/);
-    if (!sepMatch) return null;
-    let artistPart = sepMatch[1].trim();
-    let songPart = sepMatch[2].trim();
+    let artistPart = splitTrack.artist;
+    let songPart = splitTrack.song;
     if (!artistPart || !songPart || /^\d+[a-z]?$/i.test(artistPart)) return null;
     if (isJournalismProgramName(artistPart) || isJournalismProgramName(songPart)) return null;
     if (!isMusicaRealValida(artistPart, songPart)) return null;
@@ -1867,6 +1880,8 @@ export function initRadioRuntime() {
   function cleanProgramName(raw: string): string {
     const namedMpb = resolveClientMpbTrackMeta(raw);
     if (namedMpb) return namedMpb.program;
+    const namedTrack = resolveDirectClientSongMeta(raw);
+    if (namedTrack) return namedTrack.program;
     const cleaned = stripBlocoArtifacts(raw);
     if (!cleaned) return '';
     const norm = normBreakText(cleaned);
@@ -1883,8 +1898,6 @@ export function initRadioRuntime() {
     if (isJournalismProgramName(cleaned)) {
       return /\bjornalismo\b/i.test(norm) ? 'Jornalismo' : cleaned;
     }
-    const namedTrack = resolveDirectClientSongMeta(raw);
-    if (namedTrack) return namedTrack.program;
     return cleaned;
   }
 
@@ -2504,12 +2517,37 @@ export function initRadioRuntime() {
   let activeLedAnimationCleanup: (() => void) | null = null;
   let isLedPassActive = false;
   let ledSequenceStepCursor = 0;
+  let liveHoroscopeReadings: Record<string, string> = {};
+  let horoscopeFetchedDateKey = '';
+  let horoscopeFetchPromise: Promise<void> | null = null;
+
+  function ensureDailyHoroscopeLoaded() {
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    if (horoscopeFetchedDateKey === todayKey) return;
+    if (horoscopeFetchPromise) return;
+    horoscopeFetchedDateKey = todayKey;
+    horoscopeFetchPromise = fetch('/api/horoscopo', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: any) => {
+        if (d && d.readingsBySign && typeof d.readingsBySign === 'object') {
+          liveHoroscopeReadings = { ...liveHoroscopeReadings, ...d.readingsBySign };
+          wakeTickerForLoadedTopics(['horoscopo_dia']);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        horoscopeFetchPromise = null;
+      });
+  }
+  ensureDailyHoroscopeLoaded();
 
   function startLedSequenceCycle(forceRestart: boolean = false, startAtPhase: 'programa' | 'tocando' | 'intervalo_led' | 'retorno_led' = 'programa') {
     const trackInfoEl = $('playerTrackInfo');
     const trackContainer = $('playerLedTrack');
     const textEl = $('playerLedText');
     if (!trackInfoEl || !trackContainer || !textEl) return;
+
+    ensureDailyHoroscopeLoaded();
 
     const isIntervalStateChange = startAtPhase === 'intervalo_led' || startAtPhase === 'retorno_led' || radioInInterval;
     // Regra crítica anti-piscamento: nunca interrompe no meio uma passagem já em andamento no LED por causa de polling rotineiro
@@ -2560,7 +2598,7 @@ export function initRadioRuntime() {
       const measuredTextWidth = Math.max(textEl.scrollWidth || 0, (charLen + 4) * 7.5);
       const containerWidth = Math.max(trackContainer.clientWidth || 0, 260);
       const totalTravelPx = measuredTextWidth + containerWidth + 32;
-      const passSec = Math.max(8, Math.min(20, Number((totalTravelPx / 72).toFixed(2))));
+      const passSec = Math.max(8, Math.min(24, Number((totalTravelPx / 72).toFixed(2))));
 
       textEl.style.setProperty('--led-start-x', `${containerWidth + 10}px`);
       textEl.style.setProperty('--led-end-x', `-${measuredTextWidth + 24}px`);
@@ -2610,7 +2648,9 @@ export function initRadioRuntime() {
         return;
       }
 
+      ensureDailyHoroscopeLoaded();
       const activeSource = currentLedPlayedProgram || currentProgramName || '';
+      const activeProgDisplay = activeSource ? cleanProgramName(activeSource) : '';
       const journalismLiveNow = isJournalismOnAirNow(activeSource);
       const artNow = stripBlocoArtifacts(hasRecognizedSong && recognizedArtistName ? recognizedArtistName : currentArtistName || '');
       const sngNow = stripBlocoArtifacts(hasRecognizedSong && recognizedSongName ? recognizedSongName : currentSongName || '');
@@ -2620,6 +2660,7 @@ export function initRadioRuntime() {
         hasValidMusic: hasValidMusicNow,
         artist: artNow,
         song: sngNow,
+        program: activeProgDisplay,
         now: new Date(),
         phraseIndex: ledGreetingPhraseIdx
       });
@@ -2633,7 +2674,7 @@ export function initRadioRuntime() {
       ledCyclePhase = item.phase === 'tocando' ? 'tocando' : 'programa';
 
       let htmlMsg = '';
-      if (item.phase === 'toca_tudo_lider') {
+      if (item.phase === 'toca_tudo_lider' || item.phase === 'ouvinte_conectado') {
         htmlMsg = `<span style="color:#00ff88; font-weight:900;">${escapeDailyHtml(item.text)}</span>`;
       } else if (item.phase === 'tocando') {
         htmlMsg = `<span style="color:#ffd700; font-weight:900; margin-right:6px;">${escapeDailyHtml(item.label)}</span> <span style="color:#ffffff; font-weight:800;">${escapeDailyHtml(item.text)}</span>`;
@@ -2649,7 +2690,15 @@ export function initRadioRuntime() {
     };
 
     if (startAtPhase === 'tocando' && hasRecognizedNow) {
-      ledSequenceStepCursor = 1;
+      const idxMusic = buildLedDisplaySequence({
+        hasValidMusic: true,
+        artist: recArtistClean,
+        song: recSongClean,
+        program: cleanProgramName(ledRawSource),
+        now: new Date(),
+        phraseIndex: ledGreetingPhraseIdx
+      }).findIndex((s) => s.phase === 'tocando');
+      ledSequenceStepCursor = idxMusic >= 0 ? idxMusic : 0;
     } else if (startAtPhase === 'programa' || isIntervalStateChange) {
       ledSequenceStepCursor = 0;
     }
@@ -2757,6 +2806,19 @@ export function initRadioRuntime() {
     }
 
     if (!radioInInterval) {
+      if (songChanged && isMusicaRealValida(cleanCantor, cleanMusica)) {
+        const nextSeqIdx = buildLedDisplaySequence({
+          hasValidMusic: true,
+          artist: cleanCantor,
+          song: cleanMusica,
+          program: cleanProgramName(currentLedPlayedProgram || currentProgramName || ''),
+          now: new Date(),
+          phraseIndex: ledGreetingPhraseIdx
+        }).findIndex((s) => s.phase === 'tocando');
+        if (nextSeqIdx >= 0) {
+          ledSequenceStepCursor = nextSeqIdx;
+        }
+      }
       startLedSequenceCycle(false, songChanged && isMusicaRealValida(cleanCantor, cleanMusica) ? 'tocando' : 'programa');
     }
     configMediaSession();
@@ -5745,6 +5807,10 @@ export function initRadioRuntime() {
   let currentRevistaOesteIdx = 0;
   let climatempoNoticiasList: Array<{ id?: string; title: string; link?: string }> = [];
   let currentClimatempoNoticiasIdx = 0;
+  let estradasNoticiasList: Array<{ id?: string; title: string; link?: string }> = [];
+  let currentEstradasNoticiasIdx = 0;
+  let terraNoticiasList: Array<{ id?: string; title: string; link?: string }> = [];
+  let currentTerraNoticiasIdx = 0;
   let milhas123PromoData: {
     headline: string;
     minFlightValue?: string;
@@ -5945,7 +6011,10 @@ export function initRadioRuntime() {
     milhas123: '/api/promos/123milhas',
     goal_mercado: '/api/goal/mercado',
     revistaoeste_noticias: '/api/revistaoeste/noticias',
-    climatempo_noticias: '/api/climatempo/noticias'
+    climatempo_noticias: '/api/climatempo/noticias',
+    estradas_noticias: '/api/estradas/noticias',
+    terra_noticias: '/api/terra/noticias',
+    horoscopo_dia: '/api/horoscopo'
   };
 
   function wakeTickerForLoadedTopics(topics: TickerTopicFilter[]) {
@@ -6503,6 +6572,38 @@ export function initRadioRuntime() {
           wakeTickerForLoadedTopics(['climatempo_noticias']);
         }
         break;
+      case '/api/estradas/noticias': {
+        const estItems = Array.isArray(d) ? d : (Array.isArray(d?.items) ? d.items : []);
+        if (estItems.length > 0) {
+          estradasNoticiasList = estItems;
+          estItems.slice(0, 8).forEach((it: any) => {
+            if (it?.title) {
+              allNewsPool.push(`<div class="ticker-item">${renderPortalLogoBadge('Estradas')} <span style="color:#ffffff; font-weight:600; margin-left:6px;">${escapeTickerText(it.title)}</span></div>`);
+            }
+          });
+          wakeTickerForLoadedTopics(['estradas_noticias']);
+        }
+        break;
+      }
+      case '/api/terra/noticias': {
+        const terraItems = Array.isArray(d) ? d : (Array.isArray(d?.items) ? d.items : []);
+        if (terraItems.length > 0) {
+          terraNoticiasList = terraItems;
+          terraItems.slice(0, 8).forEach((it: any) => {
+            if (it?.title) {
+              allNewsPool.push(`<div class="ticker-item">${renderPortalLogoBadge('Terra Notícias')} <span style="color:#ffffff; font-weight:600; margin-left:6px;">${escapeTickerText(it.title)}</span></div>`);
+            }
+          });
+          wakeTickerForLoadedTopics(['terra_noticias']);
+        }
+        break;
+      }
+      case '/api/horoscopo':
+        if (d && d.readingsBySign && typeof d.readingsBySign === 'object') {
+          liveHoroscopeReadings = { ...liveHoroscopeReadings, ...d.readingsBySign };
+          wakeTickerForLoadedTopics(['horoscopo_dia']);
+        }
+        break;
     }
   }
 
@@ -6599,7 +6700,10 @@ export function initRadioRuntime() {
           '/api/promos/123milhas',
           '/api/goal/mercado',
           '/api/revistaoeste/noticias',
-          '/api/climatempo/noticias'
+          '/api/climatempo/noticias',
+          '/api/estradas/noticias',
+          '/api/terra/noticias',
+          '/api/horoscopo'
         ];
         let cursor = 0;
         const workerCount = 3;
@@ -6736,6 +6840,8 @@ export function initRadioRuntime() {
             } : null;
           }).filter(Boolean);
           return {
+            id: String(ev?.id || ''),
+            dateIso: String(ev?.date || ''),
             awayName: away.team?.shortDisplayName || away.team?.displayName || 'Visitante',
             homeName: home.team?.shortDisplayName || home.team?.displayName || 'Mandante',
             awayLogo: away.team?.logo || '',
@@ -6868,81 +6974,89 @@ export function initRadioRuntime() {
   }
 
   let lastProximoFutebolParaHome: any = null;
+  let homeNbaCycleIndex = 0;
+  let homeNbaRotateTimer: any = null;
 
-  function buildNbaNflHomeBoardHtml(proximoFutebol?: any): string {
-    const sortLeagueGames = <T extends { isLive?: boolean; isFinal?: boolean; isFinished?: boolean; state?: string }>(list: T[]) => {
-      return [...(Array.isArray(list) ? list : [])]
-        .sort((a, b) => {
-          const rank = (g: T) => (g.isLive || g.state === 'in' ? 0 : (g.isFinal || g.isFinished || g.state === 'post' ? 1 : 2));
-          return rank(a) - rank(b);
-        })
-        .slice(0, 4);
-    };
+  function ensureHomeNbaRotationStarted() {
+    if (homeNbaRotateTimer) return;
+    homeNbaRotateTimer = setInterval(() => {
+      const mainCardInicio = $('mainMatchCard');
+      if (!mainCardInicio) return;
+      if (mainCardInicio.getAttribute('data-home-mode') !== 'nba-nfl') return;
+      if (hasLiveSoccerNow()) return;
+      if (espnNbaGamesList.length <= 1 && espnNflGamesList.length <= 1) return;
+      homeNbaCycleIndex++;
+      const html = buildNbaNflHomeBoardHtml(lastProximoFutebolParaHome, homeNbaCycleIndex);
+      if (html) {
+        mainCardInicio.innerHTML = html;
+      }
+    }, 9000);
+  }
 
-    const nbaGames = sortLeagueGames(espnNbaGamesList);
-    const nflGames = sortLeagueGames(espnNflGamesList);
-    if (nbaGames.length === 0 && nflGames.length === 0) return '';
+  function buildNbaNflHomeBoardHtml(proximoFutebol?: any, cursorOverride?: number): string {
+    const cursor = typeof cursorOverride === 'number' ? cursorOverride : homeNbaCycleIndex;
+    const nbaPick = selectHomeNbaGameForDisplay(espnNbaGamesList, cursor);
+    const hasNba = Boolean(nbaPick.game);
+    const nflGames = [...(Array.isArray(espnNflGamesList) ? espnNflGamesList : [])];
+    if (!hasNba && nflGames.length === 0) return '';
 
-    const renderGroup = (leagueLabel: string, iconHtml: string, games: any[]) => {
-      if (!games || games.length === 0) return '';
-      const cards = games.map((g) => {
-        const aLogo = g.awayLogo ? String(g.awayLogo) : getFallbackShieldSvg(g.awayName);
-        const hLogo = g.homeLogo ? String(g.homeLogo) : getFallbackShieldSvg(g.homeName);
-        const isLive = Boolean(g.isLive || g.state === 'in');
-        const isFin = Boolean(g.isFinal || g.isFinished || g.state === 'post');
-        const hasScore = g.state !== 'pre' && g.awayScore !== null && g.awayScore !== undefined && g.homeScore !== null && g.homeScore !== undefined;
-        const statusCls = isLive ? 'is-live' : (isFin ? 'is-final' : 'is-pre');
-        const dayTxt = escapeTickerText(g.dayLabel || 'Hoje');
-        const timeTxt = escapeTickerText(g.timeLabel || leagueLabel);
-        const statusTxt = isLive || isFin
-          ? escapeTickerText(g.statusText || (isLive ? 'Ao Vivo' : 'Encerrado'))
-          : `Às ${timeTxt}`;
-        const scoreHtml = hasScore
-          ? `${escapeTickerText(String(g.awayScore))} - ${escapeTickerText(String(g.homeScore))}`
-          : 'x';
+    const leagueLabel = hasNba ? 'NBA' : 'NFL';
+    const iconHtml = hasNba ? '🏀' : '🏈';
+    const g: any = hasNba ? nbaPick.game : nflGames[cursor % nflGames.length];
+    const totalGames = hasNba ? nbaPick.total : nflGames.length;
+    const currentPos = hasNba ? (nbaPick.index + 1) : ((cursor % nflGames.length) + 1);
 
-        return `
-          <div class="home-nba-nfl-card">
-            <div class="home-nba-nfl-card-top">
-              <span style="color:var(--text-3);">${escapeTickerText(leagueLabel)} • ${dayTxt}</span>
-              <span class="home-nba-nfl-status ${statusCls}">${statusTxt}</span>
-            </div>
-            <div class="home-nba-nfl-matchup">
-              <div class="home-nba-nfl-team">
-                <img referrerPolicy="no-referrer" src="${aLogo}" alt="${escapeTickerText(g.awayName)}" onerror="this.style.display='none'" />
-                <span>${escapeTickerText(g.awayName)}</span>
-              </div>
-              <div class="home-nba-nfl-score">${scoreHtml}</div>
-              <div class="home-nba-nfl-team">
-                <img referrerPolicy="no-referrer" src="${hLogo}" alt="${escapeTickerText(g.homeName)}" onerror="this.style.display='none'" />
-                <span>${escapeTickerText(g.homeName)}</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+    const aLogo = g.awayLogo ? String(g.awayLogo) : getFallbackShieldSvg(g.awayName);
+    const hLogo = g.homeLogo ? String(g.homeLogo) : getFallbackShieldSvg(g.homeName);
+    const isLive = Boolean(g.isLive || g.state === 'in');
+    const isFin = Boolean(g.isFinal || g.isFinished || g.state === 'post');
+    const hasScore = g.state !== 'pre' && g.awayScore !== null && g.awayScore !== undefined && g.homeScore !== null && g.homeScore !== undefined;
+    const statusCls = isLive ? 'is-live' : (isFin ? 'is-final' : 'is-pre');
+    const dayTxt = escapeTickerText(g.dayLabel || 'Hoje');
+    const timeTxt = escapeTickerText(g.timeLabel || leagueLabel);
+    const statusTxt = isLive || isFin
+      ? escapeTickerText(g.statusText || (isLive ? 'Ao Vivo' : 'Encerrado'))
+      : `Às ${timeTxt}`;
+    const scoreHtml = hasScore
+      ? `${escapeTickerText(String(g.awayScore))} - ${escapeTickerText(String(g.homeScore))}`
+      : 'x';
 
-      return `
-        <div class="home-nba-nfl-group">
-          <div class="home-nba-nfl-group-title">${iconHtml} ${escapeTickerText(leagueLabel)}</div>
-          <div class="home-nba-nfl-grid">${cards}</div>
+    const cardHtml = `
+      <div class="home-nba-nfl-card">
+        <div class="home-nba-nfl-card-top">
+          <span style="color:var(--text-3);">${escapeTickerText(leagueLabel)} • ${dayTxt}${totalGames > 1 ? ` (${currentPos}/${totalGames})` : ''}</span>
+          <span class="home-nba-nfl-status ${statusCls}">${statusTxt}</span>
         </div>
-      `;
-    };
+        <div class="home-nba-nfl-matchup">
+          <div class="home-nba-nfl-team">
+            <img referrerPolicy="no-referrer" src="${aLogo}" alt="${escapeTickerText(g.awayName)}" onerror="this.style.display='none'" />
+            <span>${escapeTickerText(g.awayName)}</span>
+          </div>
+          <div class="home-nba-nfl-score">${scoreHtml}</div>
+          <div class="home-nba-nfl-team">
+            <img referrerPolicy="no-referrer" src="${hLogo}" alt="${escapeTickerText(g.homeName)}" onerror="this.style.display='none'" />
+            <span>${escapeTickerText(g.homeName)}</span>
+          </div>
+        </div>
+      </div>
+    `;
 
     const nextSoccerHtml = proximoFutebol && proximoFutebol.homeName && proximoFutebol.awayName
       ? `<div class="home-nba-nfl-next-soccer">⚽ Próximo futebol: <strong>${escapeDailyHtml(proximoFutebol.homeName)} vs ${escapeDailyHtml(proximoFutebol.awayName)}</strong> às <strong>${escapeDailyHtml(proximoFutebol.time || 'Em breve')}</strong></div>`
       : '';
 
+    ensureHomeNbaRotationStarted();
+
     return `
       <div class="home-nba-nfl-board">
         <div class="home-nba-nfl-head">
-          <span class="home-nba-nfl-kicker">🏀🏈 Placar NBA &amp; NFL</span>
-          <span class="home-nba-nfl-sub">Sem futebol no momento — acompanhe os jogos da NBA e NFL</span>
+          <span class="home-nba-nfl-kicker">${iconHtml} Placar ${escapeTickerText(leagueLabel)}</span>
+          <span class="home-nba-nfl-sub">Sem futebol ao vivo no momento — acompanhe um jogo por vez até o próximo futebol</span>
         </div>
         <div class="home-nba-nfl-leagues">
-          ${renderGroup('NBA', '🏀', nbaGames)}
-          ${renderGroup('NFL', '🏈', nflGames)}
+          <div class="home-nba-nfl-group">
+            <div class="home-nba-nfl-grid">${cardHtml}</div>
+          </div>
         </div>
         ${nextSoccerHtml}
       </div>
@@ -7217,7 +7331,10 @@ export function initRadioRuntime() {
     { topic: 'milhas123', label: '123Milhas Promo', state: 'milhas123' },
     { topic: 'goal_mercado', label: 'Mercado da Bola', state: 'goal_mercado' },
     { topic: 'revistaoeste_noticias', label: 'Revista Oeste', state: 'revistaoeste_noticias' },
-    { topic: 'climatempo_noticias', label: 'Climatempo Notícias', state: 'climatempo_noticias' }
+    { topic: 'climatempo_noticias', label: 'Climatempo Notícias', state: 'climatempo_noticias' },
+    { topic: 'estradas_noticias', label: 'Estradas', state: 'estradas_noticias' },
+    { topic: 'terra_noticias', label: 'Terra Notícias', state: 'terra_noticias' },
+    { topic: 'horoscopo_dia', label: 'Signo de Hoje', state: 'horoscopo_dia' }
   ];
   const SORTED_PORTALS_LIST = [...RAW_PORTALS_LIST].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }));
 
@@ -7527,6 +7644,9 @@ export function initRadioRuntime() {
     if (topic === 'goal_mercado') return state === 'goal_mercado';
     if (topic === 'revistaoeste_noticias') return state === 'revistaoeste_noticias';
     if (topic === 'climatempo_noticias') return state === 'climatempo_noticias';
+    if (topic === 'estradas_noticias') return state === 'estradas_noticias';
+    if (topic === 'terra_noticias') return state === 'terra_noticias';
+    if (topic === 'horoscopo_dia') return state === 'horoscopo_dia';
     return true;
   }
 
@@ -7615,6 +7735,9 @@ export function initRadioRuntime() {
     if (state === 'goal_mercado') return 'goal_mercado';
     if (state === 'revistaoeste_noticias') return 'revistaoeste_noticias';
     if (state === 'climatempo_noticias') return 'climatempo_noticias';
+    if (state === 'estradas_noticias') return 'estradas_noticias';
+    if (state === 'terra_noticias') return 'terra_noticias';
+    if (state === 'horoscopo_dia') return 'horoscopo_dia';
     return null;
   }
 
@@ -9948,6 +10071,43 @@ export function initRadioRuntime() {
           }
           break;
         }
+        case 'estradas_noticias': {
+          label = "ESTRADAS"; className = "ticker-label lbl-transito";
+          if (estradasNoticiasList.length > 0) {
+            const it = estradasNoticiasList[currentEstradasNoticiasIdx % estradasNoticiasList.length];
+            currentEstradasNoticiasIdx = (currentEstradasNoticiasIdx + 1) % estradasNoticiasList.length;
+            items = [
+              `<div class="ticker-item"><strong style="color:#ffffff; font-weight:800;">${escapeTickerText(it.title)}</strong></div>`
+            ];
+          }
+          break;
+        }
+        case 'terra_noticias': {
+          label = "TERRA NOTÍCIAS"; className = "ticker-label lbl-data";
+          if (terraNoticiasList.length > 0) {
+            const it = terraNoticiasList[currentTerraNoticiasIdx % terraNoticiasList.length];
+            currentTerraNoticiasIdx = (currentTerraNoticiasIdx + 1) % terraNoticiasList.length;
+            items = [
+              `<div class="ticker-item"><strong style="color:#ffffff; font-weight:800;">${escapeTickerText(it.title)}</strong></div>`
+            ];
+          }
+          break;
+        }
+        case 'horoscopo_dia': {
+          ensureDailyHoroscopeLoaded();
+          const zodiacToday = getDailyZodiacSignInfo(new Date(), liveHoroscopeReadings);
+          label = "SIGNO DE HOJE"; className = "ticker-label lbl-data";
+          if (zodiacToday && zodiacToday.name && zodiacToday.reading) {
+            items = [
+              `<div class="ticker-item ticker-keep-markup ticker-signo-item" style="display:inline-flex; align-items:center; gap:7px;">` +
+              `<img src="${zodiacToday.iconUrl}" alt="${escapeTickerText(zodiacToday.name)}" class="ticker-sign-img" />` +
+              `<strong style="color:var(--yellow); font-weight:900;">${escapeTickerText(zodiacToday.name.toUpperCase())}:</strong> ` +
+              `<span style="color:#ffffff; font-weight:700;">${escapeTickerText(zodiacToday.reading)}</span>` +
+              `</div>`
+            ];
+          }
+          break;
+        }
       }
       if (items && items.length > 0) return { state, label, className, items, isFallback: false };
       attempts++;
@@ -10054,6 +10214,8 @@ export function initRadioRuntime() {
       withoutAnchors.includes('ticker-redecanais-cover') ||
       withoutAnchors.includes('ticker-gospel-singer-item') ||
       withoutAnchors.includes('ticker-123milhas-item') ||
+      withoutAnchors.includes('ticker-signo-item') ||
+      withoutAnchors.includes('ticker-sign-img') ||
       withoutAnchors.includes('redecanais') ||
       withoutAnchors.includes('oferta_atacadao') ||
       withoutAnchors.includes('Atacadão') ||
@@ -10940,7 +11102,6 @@ export function initRadioRuntime() {
       dispararShowcaseBolinha3DEPlacarTvSeNecessario();
     }, 1200);
 
-    scheduleListenerToastOnSiteEntry();
     initFlyingSantaChoreography();
   }
   window.iniciarSite = iniciarSite;
@@ -10981,89 +11142,10 @@ export function initRadioRuntime() {
   }, 60000);
   void updateListeners();
 
-  // Notificação compacta à direita acima do player: mostra cantor e música claramente e sai em 7 segundos
-  function renderListenerToastContents(toastEl: HTMLElement) {
-    const { cantor, musica } = getMusicaECantorAtualReal();
-    const hasTrack = !radioInInterval && !isJournalismOnAirNow() && isMusicaRealValida(cantor, musica);
-
-    let kickerText = 'Tocando agora';
-    let singerText = cantor;
-    let songText = musica;
-
-    if (radioInInterval) {
-      kickerText = 'Na programação';
-      singerText = 'Brasil Líder FM 87,9';
-      songText = 'Intervalo Comercial';
-    } else if (isJournalismOnAirNow()) {
-      kickerText = 'Jornalismo ao vivo';
-      singerText = 'Brasil Líder FM 87,9';
-      songText = currentProgramName || 'Jornalismo';
-    } else if (!hasTrack) {
-      kickerText = 'Programação ao vivo';
-      singerText = 'Brasil Líder FM 87,9';
-      songText = currentProgramName || 'Toca Tudo Líder';
-    }
-
-    const waText = encodeURIComponent('Olá! Estou ouvindo a Rádio Brasil Líder FM 87,9 e quero pedir uma música!');
-
-    toastEl.innerHTML = `
-      <div class="listener-toast-header listener-toast-only">
-        <span class="listener-toast-badge">
-          <i class="fa-solid fa-headphones-simple"></i> Mais um ouvinte conectado
-        </span>
-        <button type="button" class="listener-toast-close" aria-label="Fechar aviso" id="closeListenerToastBtn">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-    `;
-
-    const closeBtn = $('closeListenerToastBtn');
-    if (closeBtn) {
-      closeBtn.onclick = () => {
-        if (listenerToastHideTimer) {
-          clearTimeout(listenerToastHideTimer);
-          listenerToastHideTimer = null;
-        }
-        toastEl.classList.remove('is-visible');
-      };
-    }
-  }
-
-  function refreshListenerToastIfVisible() {
-    const toastEl = $('listenerConnectToast');
-    if (!toastEl || !toastEl.classList.contains('is-visible')) return;
-    renderListenerToastContents(toastEl);
-  }
-
-  function showListenerConnectedToast() {
-    if (!siteJaIniciado) return;
-    const toastEl = $('listenerConnectToast');
-    if (!toastEl) return;
-
-    renderListenerToastContents(toastEl);
-    toastEl.classList.add('is-visible');
-
-    if (listenerToastHideTimer) clearTimeout(listenerToastHideTimer);
-    listenerToastHideTimer = setTimeout(() => {
-      listenerToastHideTimer = null;
-      toastEl.classList.remove('is-visible');
-    }, 7000);
-  }
-
-  function scheduleListenerToastOnSiteEntry() {
-    if (listenerToastFirstTimer) clearTimeout(listenerToastFirstTimer);
-    listenerToastFirstTimer = setTimeout(() => {
-      listenerToastFirstTimer = null;
-      showListenerConnectedToast();
-      if (!listenerToastRepeatTimer) {
-        listenerToastRepeatTimer = setInterval(() => {
-          if (typeof document !== 'undefined' && document.hidden) return;
-          showListenerConnectedToast();
-        }, 480000);
-      }
-    }, 2400);
-  }
-
+  // Notificação flutuante de "Mais um ouvinte conectado" removida conforme solicitado (agora exibida no LED do player)
+  function refreshListenerToastIfVisible() {}
+  function showListenerConnectedToast() {}
+  function scheduleListenerToastOnSiteEntry() {}
   (window as any).showListenerConnectedToast = showListenerConnectedToast;
 
   // Regra 2: "enquete pode excluir governador ,centralizado presidente."
@@ -11457,6 +11539,8 @@ export function initRadioRuntime() {
     pushLive(goalMercadoList, 'Mercado da Bola');
     pushLive(revistaOesteList, 'Revista Oeste');
     pushLive(climatempoNoticiasList, 'Climatempo');
+    pushLive(estradasNoticiasList, 'Estradas');
+    pushLive(terraNoticiasList, 'Terra Notícias');
 
     if (liveCombined.length > 0) {
       allNewsPool = liveCombined.map(it =>
@@ -13618,22 +13702,11 @@ export function initRadioRuntime() {
       .catch(() => {});
   };
 
-  function gerarEscudoHtml(team: any, size = 56, extraClass = '', matchId = '', isHome = true): string {
+  function gerarEscudoHtml(team: any, size = 56, extraClass = '', matchId = '', _isHome = true): string {
     let name = team?.displayName || team?.name || 'Time';
     if (name === 'Clube de Corridas') name = 'Racing Club';
 
-    // Regra do Usuário: "NOS ESCUDOS QUANDO FOR GOL TROCAR O ESCUDO PELA BOLINHA 3D DE NOTIFICAÇÃO GIRANDO FICAR 10 SEGUNDOS E DEPOIS VOLTA PARA O ESCUDO COM O RESULTADO DO GOL MENOS NO ESCUDO DO PLACAR DA TV NAO FAZER."
-    const goalKey = matchId ? `${matchId}_${isHome ? 'home' : 'away'}` : '';
-    const isGoalActive = goalKey && (window as any).activeGoalTeamMatches?.[goalKey] && (Date.now() - (window as any).activeGoalTeamMatches[goalKey] < 10000);
-
-    if (isGoalActive) {
-      return `
-        <div class="time-escudo-wrapper bolinha-3d-escudo ${extraClass}" style="width:${size}px; height:${size}px; position:relative; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:transparent !important; overflow:visible !important;">
-          <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Soccer%20Ball.png" alt="Gol!" class="spinning-3d-ball" style="width:${Math.round(size * 0.92)}px; height:${Math.round(size * 0.92)}px; object-fit:contain; filter:drop-shadow(0 0 10px #ffd700) drop-shadow(0 4px 10px rgba(0,0,0,0.5));" />
-        </div>
-      `;
-    }
-
+    // Escudos permanecem sempre fixos (nunca trocam por bola girando)
     let logoUrl = resolveTeamLogo(name, team?.logo);
     if (!logoUrl) {
       logoUrl = getFallbackShieldSvg(name);
@@ -13953,14 +14026,12 @@ export function initRadioRuntime() {
 
     goalNotificationsQueue.push(dadosGol);
 
-    // Troca o escudo pela Bolinha 3D girando por 10 segundos no card do jogo e pisca o placar por 5 segundos
+    // Pisca o dígito do placar por 5 segundos mantendo os escudos sempre intactos
     const evId = String(dadosGol.evento?.id || '');
     const rawId = dadosGol.evento?.rawId ? String(dadosGol.evento.rawId) : String(evId).replace('fotmob_', '');
     const canon = String(canonicalKey || '');
     const gSide = dadosGol.isHomeGoal ? 'home' : 'away';
 
-    if (!(window as any).activeGoalTeamMatches) (window as any).activeGoalTeamMatches = {};
-    if (!(window as any).goalTeamTimestamps) (window as any).goalTeamTimestamps = {};
     if (!(window as any).goalScoreFlashingTimestamps) (window as any).goalScoreFlashingTimestamps = {};
     const nowTime = Date.now();
     const keysToRegister: string[] = [];
@@ -13972,8 +14043,6 @@ export function initRadioRuntime() {
     if (canon) keysToRegister.push(`${canon}_${gSide}`);
 
     keysToRegister.forEach(k => {
-      (window as any).activeGoalTeamMatches[k] = nowTime;
-      (window as any).goalTeamTimestamps[k] = nowTime;
       (window as any).goalScoreFlashingTimestamps[k] = nowTime;
     });
 
@@ -13987,16 +14056,6 @@ export function initRadioRuntime() {
       }
       renderPlacares();
     }, 5000);
-
-    setTimeout(() => {
-      if ((window as any).activeGoalTeamMatches) {
-        keysToRegister.forEach(k => {
-          delete (window as any).activeGoalTeamMatches[k];
-          if ((window as any).goalTeamTimestamps) delete (window as any).goalTeamTimestamps[k];
-        });
-      }
-      renderPlacares();
-    }, 10000);
 
     processNextGoalNotification();
   }
@@ -16836,11 +16895,7 @@ export function initRadioRuntime() {
             <!-- TIME MANDANTE (Escudo com nome centralizado embaixo, adaptado para caber nomes longos sem cortar) -->
             <div style="display:flex; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; flex:1 1 0; min-width:80px;">
               <div style="width:52px; height:52px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; border-radius:12px; background:rgba(0,0,0,0.02); padding:4px;">
-                ${isHomeGoalRecent ? `
-                  <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Soccer%20Ball.png" alt="Gol!" class="spinning-3d-ball" style="width:44px; height:44px; object-fit:contain; filter:drop-shadow(0 0 10px #ffd700) drop-shadow(0 4px 10px rgba(0,0,0,0.5));" />
-                ` : `
-                  <img src="${hLogoCard}" alt="${hNameEsc}" data-team="${hNameEsc}" onerror="window.handleBrokenShield && window.handleBrokenShield(this, this.getAttribute('data-team') || '')" style="max-width:46px; max-height:46px; object-fit:contain;" />
-                `}
+                <img src="${hLogoCard}" alt="${hNameEsc}" data-team="${hNameEsc}" onerror="window.handleBrokenShield && window.handleBrokenShield(this, this.getAttribute('data-team') || '')" style="max-width:46px; max-height:46px; object-fit:contain;" />
               </div>
               <span style="font-size:clamp(12px, 3.4vw, 14px); font-weight:800; color:var(--blue-deep); line-height:1.25; white-space:normal; overflow-wrap:normal; word-break:normal; hyphens:none; width:100%; display:block; text-align:center;">
                 ${item.homeName}
@@ -16935,11 +16990,7 @@ export function initRadioRuntime() {
             <!-- TIME VISITANTE (Escudo com nome centralizado embaixo, adaptado para caber nomes longos) -->
             <div style="display:flex; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; flex:1 1 0; min-width:80px;">
               <div style="width:52px; height:52px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; border-radius:12px; background:rgba(0,0,0,0.02); padding:4px;">
-                ${isAwayGoalRecent ? `
-                  <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Soccer%20Ball.png" alt="Gol!" class="spinning-3d-ball" style="width:44px; height:44px; object-fit:contain; filter:drop-shadow(0 0 10px #ffd700) drop-shadow(0 4px 10px rgba(0,0,0,0.5));" />
-                ` : `
-                  <img src="${aLogoCard}" alt="${aNameEsc}" data-team="${aNameEsc}" onerror="window.handleBrokenShield && window.handleBrokenShield(this, this.getAttribute('data-team') || '')" style="max-width:46px; max-height:46px; object-fit:contain;" />
-                `}
+                <img src="${aLogoCard}" alt="${aNameEsc}" data-team="${aNameEsc}" onerror="window.handleBrokenShield && window.handleBrokenShield(this, this.getAttribute('data-team') || '')" style="max-width:46px; max-height:46px; object-fit:contain;" />
               </div>
               <span style="font-size:clamp(12px, 3.4vw, 14px); font-weight:800; color:var(--blue-deep); line-height:1.25; white-space:normal; overflow-wrap:normal; word-break:normal; hyphens:none; width:100%; display:block; text-align:center;">
                 ${item.awayName}
@@ -19627,6 +19678,8 @@ export function initRadioRuntime() {
           startSeconds: Math.max(0, startSeconds),
           suggestedQuality: isMobileViewport() ? 'small' : 'medium'
         });
+        ytPlayer.unloadModule?.('captions');
+        ytPlayer.unloadModule?.('cc');
         if (homeVideoUserUnmuted) {
           ytPlayer.unMute?.();
           ytPlayer.setVolume?.(100);
@@ -19652,6 +19705,9 @@ export function initRadioRuntime() {
             mute: 1,
             controls: 0,
             start: initialPos.startSeconds,
+            cc_load_policy: 0,
+            cc_lang_pref: 'none',
+            hl: 'pt',
             iv_load_policy: 3,
             modestbranding: 1,
             disablekb: 1,
@@ -19664,6 +19720,8 @@ export function initRadioRuntime() {
             onReady: (ev: any) => {
               try {
                 ev.target.setPlaybackQuality?.(isMobileViewport() ? 'small' : 'medium');
+                ev.target.unloadModule?.('captions');
+                ev.target.unloadModule?.('cc');
                 const freshPos = computeContinuousPosition();
                 currentPlayingIdx = freshPos.index;
                 if (freshPos.videoId !== activeLoadedVideoId || freshPos.startSeconds > 8) {
@@ -19684,6 +19742,8 @@ export function initRadioRuntime() {
                 loadVideoAtTimelinePos(nextIdx, 0);
               } else if (ev.data === -1 || ev.data === 1 || ev.data === 3) {
                 try {
+                  ev.target.unloadModule?.('captions');
+                  ev.target.unloadModule?.('cc');
                   if (homeVideoUserUnmuted) {
                     ev.target.unMute?.();
                     ev.target.setVolume?.(100);

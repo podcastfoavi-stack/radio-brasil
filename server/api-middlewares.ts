@@ -1,5 +1,10 @@
 /// <reference types="node" />
 import crypto from 'crypto';
+import {
+  isGenericAoVivoPlaceholder,
+  stripPermittedLiveTagsFromTitle,
+  splitCastHostArtistSong
+} from '../src/utils/radio-rules';
 
 const apiResponseCache = new Map<string, { body: string; ts: number }>();
 
@@ -153,6 +158,19 @@ async function fetchShoutcastCasthostPage(pagePath: string, timeoutMs: number = 
   return '';
 }
 
+async function readResponseTextUtf8OrLatin1(resp: Response): Promise<string> {
+  const buf = Buffer.from(await resp.arrayBuffer());
+  const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('iso-8859-1') || ct.includes('latin1')) {
+    return buf.toString('latin1');
+  }
+  const utf8Text = buf.toString('utf8');
+  if (utf8Text.includes('\uFFFD')) {
+    return buf.toString('latin1');
+  }
+  return utf8Text;
+}
+
 function decodeShoutcastEntities(s: string): string {
   return (s || '')
     .replace(/<[^>]*>/g, ' ')
@@ -264,9 +282,11 @@ export function registerFotmobAndMediaProxy(middlewares: any) {
               'jornalismo': 'Jornalismo'
             };
             if (displayMap[norm]) return displayMap[norm];
-            const sortedEntries = Object.entries(displayMap).sort((a, b) => b[0].length - a[0].length);
-            for (const [k, v] of sortedEntries) {
-              if (norm === k || norm.startsWith(`${k} `)) return v;
+            if (!splitCastHostArtistSong(stripped)) {
+              const sortedEntries = Object.entries(displayMap).sort((a, b) => b[0].length - a[0].length);
+              for (const [k, v] of sortedEntries) {
+                if (norm === k || norm.startsWith(`${k} `)) return v;
+              }
             }
             if (/\bjornalismo\b|^jornal\s+(?:cafe|reporter|conexao|e\s+noticia|radio\s+news)\b/.test(norm)) {
               return 'Jornalismo';
@@ -336,6 +356,12 @@ export function registerFotmobAndMediaProxy(middlewares: any) {
           }
 
           if (!rawTitle || rawTitle.includes('404 Not Found') || rawTitle.length < 2) {
+            const curSongTxt = await fetchShoutcastCasthostPage('currentsong?sid=1', 2500);
+            if (curSongTxt && !curSongTxt.includes('404 Not Found') && curSongTxt.trim().length >= 2) {
+              rawTitle = decodeShoutcastEntities(curSongTxt);
+            }
+          }
+          if (!rawTitle || rawTitle.includes('404 Not Found') || rawTitle.length < 2) {
             const sText = await fetchShoutcastCasthostPage('7.html', 3000);
             if (sText) {
               const parts = sText.split(',');
@@ -343,6 +369,20 @@ export function registerFotmobAndMediaProxy(middlewares: any) {
                 rawTitle = parts.slice(6).join(',').replace(/<[^>]*>/g, '').trim();
               }
             }
+          }
+          if (!rawTitle || rawTitle.includes('404 Not Found') || rawTitle.length < 2) {
+            try {
+              const curResp = await fetch('https://player.svrdedicadocasthost.com.br/musica-atual/7578', {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+                signal: AbortSignal.timeout(2500)
+              });
+              if (curResp.ok) {
+                const decoded = decodeShoutcastEntities(await readResponseTextUtf8OrLatin1(curResp));
+                if (decoded && !decoded.includes('404') && decoded.length >= 2) {
+                  rawTitle = decoded;
+                }
+              }
+            } catch {}
           }
           const cleanProg = cleanProgramName(rawTitle);
           res.statusCode = 200;
@@ -4119,15 +4159,17 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
     const namedTrack = resolveMpbTrackMeta(trimmed);
     if (namedTrack) return namedTrack.program;
     const norm = normText(trimmed).replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-    const sortedEntries = Object.entries(OFFICIAL_PROGRAM_DISPLAY_MAP).sort((a, b) => b[0].length - a[0].length);
-    for (const [key, label] of sortedEntries) {
-      if (norm === key) return label;
-      if (norm.startsWith(`${key} `)) {
-        const suffix = trimmed.slice(key.length).trim();
-        const prettySuffix = suffix
-          .replace(/\bfds\b/gi, 'Fim de Semana')
-          .replace(/\bfim de semana\b/gi, 'Fim de Semana');
-        return prettySuffix ? `${label} ${prettySuffix}` : label;
+    if (!splitCastHostArtistSong(trimmed)) {
+      const sortedEntries = Object.entries(OFFICIAL_PROGRAM_DISPLAY_MAP).sort((a, b) => b[0].length - a[0].length);
+      for (const [key, label] of sortedEntries) {
+        if (norm === key) return label;
+        if (norm.startsWith(`${key} `)) {
+          const suffix = trimmed.slice(key.length).trim();
+          const prettySuffix = suffix
+            .replace(/\bfds\b/gi, 'Fim de Semana')
+            .replace(/\bfim de semana\b/gi, 'Fim de Semana');
+          return prettySuffix ? `${label} ${prettySuffix}` : label;
+        }
       }
     }
     return trimmed
@@ -4146,6 +4188,8 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
     if (isBlockedDomainOrAd(raw)) return '';
     const namedMpb = resolveMpbTrackMeta(raw);
     if (namedMpb) return namedMpb.program;
+    const namedTrack = resolveDirectMusicTrackMeta(raw);
+    if (namedTrack) return namedTrack.program;
     const base = (raw || '')
       .replace(/\.(mp3|m4a|aac|ogg|wav)\b/gi, '')
       .replace(/_/g, ' ')
@@ -4165,8 +4209,6 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
     if (/\bjornalismo\b|^jornal\s+(?:cafe|reporter|conexao|e\s+noticia|radio\s+news)\b/i.test(baseNorm)) {
       return formatProgramDisplay(base);
     }
-    const namedTrack = resolveDirectMusicTrackMeta(raw);
-    if (namedTrack) return namedTrack.program;
     return formatProgramDisplay(base);
   };
 
@@ -4471,17 +4513,17 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
   const isValidServerSong = (artist: string, song: string): boolean => {
     if (!artist || !song) return false;
     if (isBlockedDomainOrAd(artist) || isBlockedDomainOrAd(song) || isBlockedDomainOrAd(`${artist} ${song}`)) return false;
+    if (isGenericAoVivoPlaceholder(artist, song)) return false;
     if (isBreakBedTrack(artist, song)) return false;
-    const combinedRaw = `${artist} ${song}`
-      .replace(/[\[(]\s*radio\s+(?:edit|mix|version|cut|club)(?:\s+remix)?\s*[\])]/gi, ' ')
-      .replace(/\bradio\s+(?:edit|mix|version)\b/gi, ' ');
+    const combinedRaw = stripPermittedLiveTagsFromTitle(`${artist} ${song}`);
     const combined = normText(combinedRaw).toUpperCase();
-    if (/\bBLOCO\w*\b/i.test(combined) || combined.includes('BLOCO')) return false;
+    if (/\bBLOCO\w*\b/i.test(combined)) return false;
     if (/\bHORA CERTA\b/i.test(combined) || /\bPAODIARIO\b/i.test(combined) || /\bPAO DIARIO\b/i.test(combined)) return false;
+    const wordBoundTokens = new Set(['RADIO', 'STREAM', 'PROGRAMA', 'COMERCIAL', 'BLOCO']);
     const blacklist = [
       'MODELO', '7626', '7578', '11978', 'AUTODJ', 'MASCULINO', 'FEMININO', 'VINHETA',
       'BRASIL LIDER', '24 HORAS', 'CARREGANDO', 'CONECTANDO',
-      'AO VIVO', 'COMERCIAL', 'STREAM', 'VOXHD', 'PROGRAMA',
+      'COMERCIAL', 'STREAM', 'VOXHD', 'PROGRAMA',
       'LOCUCAO', 'IDENTIFICADOR', 'SWEEPER', 'JINGLE', 'RADIO',
       'SOULPRODMUSIC', 'BLOCO', 'HORA CERTA', 'FELIZ NATAL',
       'NATALHOST', 'WEB TV', 'WEBTV', 'CRIE SUA', 'PAINELAUDIOCAST',
@@ -4496,7 +4538,11 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
       'JORNALISMO', 'TOCA TUDO', 'JORNAL CAFE', 'REPORTER BRASIL'
     ];
     for (const token of blacklist) {
-      if (combined.includes(token)) return false;
+      if (wordBoundTokens.has(token)) {
+        if (new RegExp(`\\b${token}\\b`, 'i').test(combined)) return false;
+      } else if (combined.includes(token)) {
+        return false;
+      }
     }
     if (/^\d+\s*\./.test(artist.trim()) || normText(artist) === normText(song) || artist.includes('[')) return false;
     return artist.trim().length >= 2 && song.trim().length >= 2;
@@ -4515,8 +4561,15 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
     if (isBlockedDomainOrAd(cleanRaw) || isJournalismProgramName(cleanRaw)) return null;
     const normAll = normalizeScheduleKey(cleanRaw);
     if (!normAll) return null;
+    const splitTrack = splitCastHostArtistSong(cleanRaw);
     const progKeys = Object.keys(OFFICIAL_PROGRAM_DISPLAY_MAP);
-    if (progKeys.some((pk) => normAll === pk || normAll.startsWith(`${pk} `))) return null;
+    if (!splitTrack) {
+      if (progKeys.some((pk) => normAll === pk || normAll.startsWith(`${pk} `))) return null;
+      return null;
+    }
+    const normArtistOnly = normalizeScheduleKey(splitTrack.artist);
+    const normSongOnly = normalizeScheduleKey(splitTrack.song);
+    if (progKeys.some((pk) => normAll === pk || normArtistOnly === pk || normSongOnly === pk)) return null;
     if (
       /^\d+[a-z]?(?:\s+\d+)*$/i.test(normAll) ||
       /^\d+\s*[\.\-–]\s*/.test(cleanRaw) ||
@@ -4528,10 +4581,8 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
     for (const phrase of SPECIFIC_INTERVAL_PHRASES) {
       if (hasPhraseToken(normAll, phrase)) return null;
     }
-    const sepMatch = cleanRaw.match(/^(.+?)\s+[-–]\s+(.+?)$/);
-    if (!sepMatch) return null;
-    let artistPart = sepMatch[1].trim();
-    let songPart = sepMatch[2].trim();
+    let artistPart = splitTrack.artist;
+    let songPart = splitTrack.song;
     if (!artistPart || !songPart || /^\d+[a-z]?$/i.test(artistPart)) return null;
     if (isJournalismProgramName(artistPart) || isJournalismProgramName(songPart)) return null;
     if (!isValidServerSong(artistPart, songPart)) return null;
@@ -5396,6 +5447,14 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
       return currentFromPlayed;
     }
 
+    const curSongTxt = await fetchShoutcastCasthostPage('currentsong?sid=1', 2500);
+    if (curSongTxt) {
+      const cleanedCurSong = decodeShoutcastEntities(curSongTxt);
+      if (isRealVoxhdTitle(cleanedCurSong)) {
+        return cleanedCurSong;
+      }
+    }
+
     const sText = await fetchShoutcastCasthostPage('7.html', 3500);
     if (sText) {
       const parts = sText.split(',');
@@ -5413,7 +5472,7 @@ export function registerRadioMetadata(serverOrMiddlewares: any, opts?: { isServe
         signal: AbortSignal.timeout(2500)
       });
       if (curResp.ok) {
-        const txt = decodeShoutcastEntities(await curResp.text());
+        const txt = decodeShoutcastEntities(await readResponseTextUtf8OrLatin1(curResp));
         if (isRealVoxhdTitle(txt)) {
           return txt;
         }
@@ -9801,7 +9860,7 @@ export function registerExternalServices(middlewares: any) {
                 link: c.link,
                 youtubeId: c.youtubeId,
                 thumbnail: `https://i.ytimg.com/vi/${c.youtubeId}/hqdefault.jpg`,
-                embedUrl: `https://www.youtube.com/embed/${c.youtubeId}?autoplay=1&rel=0`
+                embedUrl: `https://www.youtube.com/embed/${c.youtubeId}?autoplay=1&rel=0&cc_load_policy=0&iv_load_policy=3`
               });
             }
           } catch {}
@@ -10370,12 +10429,42 @@ export function registerExternalServices(middlewares: any) {
         if (req.url && req.url.startsWith('/api/estradas/noticias')) {
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.setHeader('Access-Control-Allow-Origin', '*');
-          const bodyStr = await fetchWordPressNews(
+          let bodyStr = await fetchWordPressNews(
             'https://estradas.com.br/wp-json/wp/v2/posts?per_page=16',
             'https://estradas.com.br/noticias/',
             'estradas_noticias_live',
             'est'
           );
+          if (!bodyStr) {
+            try {
+              const rssR = await fetch('https://news.google.com/rss/search?q=site:estradas.com.br&hl=pt-BR&gl=BR&ceid=BR:pt-419', {
+                signal: AbortSignal.timeout(7000),
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              });
+              if (rssR.ok) {
+                const xml = await rssR.text();
+                const items: any[] = [];
+                const seen = new Set<string>();
+                const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+                let m: RegExpExecArray | null;
+                while ((m = itemRe.exec(xml)) !== null && items.length < 18) {
+                  const blk = m[1];
+                  const tM = blk.match(/<title>([\s\S]*?)<\/title>/i);
+                  const lM = blk.match(/<link>([\s\S]*?)<\/link>/i);
+                  const title = (tM?.[1] || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/\s*[-–|]\s*Estradas.*$/i, '').trim();
+                  const link = (lM?.[1] || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim() || 'https://estradas.com.br/noticias/';
+                  if (title.length > 14 && !seen.has(title.toLowerCase())) {
+                    seen.add(title.toLowerCase());
+                    items.push({ id: `est_${items.length + 1}`, title, link });
+                  }
+                }
+                if (items.length > 0) {
+                  bodyStr = JSON.stringify(items);
+                  apiResponseCache.set('estradas_noticias_live', { body: bodyStr, ts: Date.now() });
+                }
+              }
+            } catch {}
+          }
           res.end(bodyStr || JSON.stringify([{ id: 'est_1', title: 'Estradas.com.br: Últimas notícias das rodovias brasileiras e segurança viária', link: 'https://estradas.com.br/noticias/' }]));
           return;
         }
@@ -13378,6 +13467,175 @@ export function registerExternalServices(middlewares: any) {
             return;
           }
           res.end(JSON.stringify({ items: [] }));
+          return;
+        }
+
+        // Terra Notícias (https://www.terra.com.br/noticias/)
+        if (req.url && req.url.startsWith('/api/terra/noticias')) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          const cachedTerra = apiResponseCache.get('terra_noticias_v1');
+          if (cachedTerra && Date.now() - cachedTerra.ts < 300000) {
+            res.end(cachedTerra.body);
+            return;
+          }
+          const decodeHtml = (s: string) => (s || '')
+            .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+            .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+            .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+            .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+            .replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          const items: any[] = [];
+          const seen = new Set<string>();
+          const pushTerra = (rawTitle: string, rawLink: string) => {
+            const title = rawTitle
+              .replace(/\s*[-–|]\s*Terra\s*$/i, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (title.length < 18 || /^(terra|notícias|economia|esportes|diversão)$/i.test(title) || seen.has(title.toLowerCase())) return;
+            seen.add(title.toLowerCase());
+            const link = rawLink.startsWith('http') ? rawLink : `https://www.terra.com.br${rawLink}`;
+            items.push({ id: `terra_${items.length + 1}`, title, link });
+          };
+          try {
+            const [rssDirect, htmlDirect, gnewsTerra] = await Promise.allSettled([
+              fetch('https://www.terra.com.br/noticias/rss.xml', {
+                signal: AbortSignal.timeout(6500),
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              }),
+              fetch('https://www.terra.com.br/noticias/', {
+                signal: AbortSignal.timeout(6500),
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              }),
+              fetch('https://news.google.com/rss/search?q=site:terra.com.br/noticias&hl=pt-BR&gl=BR&ceid=BR:pt-419', {
+                signal: AbortSignal.timeout(6500),
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              })
+            ]);
+            for (const r of [rssDirect, gnewsTerra]) {
+              if (r.status === 'fulfilled' && r.value.ok) {
+                const xml = await r.value.text();
+                const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+                let m: RegExpExecArray | null;
+                while ((m = itemRe.exec(xml)) !== null && items.length < 30) {
+                  const blk = m[1];
+                  const tM = blk.match(/<title>([\s\S]*?)<\/title>/i);
+                  const lM = blk.match(/<link>([\s\S]*?)<\/link>/i);
+                  pushTerra(decodeHtml(tM?.[1] || ''), decodeHtml(lM?.[1] || '') || 'https://www.terra.com.br/noticias/');
+                }
+              }
+            }
+            if (htmlDirect.status === 'fulfilled' && htmlDirect.value.ok && items.length < 15) {
+              const html = await htmlDirect.value.text();
+              const aRe = /<a[^>]+href=["'](https?:\/\/www\.terra\.com\.br\/noticias\/[^"']+\.html[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+              let m: RegExpExecArray | null;
+              while ((m = aRe.exec(html)) !== null && items.length < 30) {
+                const text = decodeHtml(m[2]);
+                if (text.length >= 18) pushTerra(text, m[1]);
+              }
+            }
+          } catch {}
+          if (items.length > 0) {
+            const payload = JSON.stringify({ items });
+            apiResponseCache.set('terra_noticias_v1', { body: payload, ts: Date.now() });
+            res.end(payload);
+            return;
+          }
+          if (cachedTerra) {
+            res.end(cachedTerra.body);
+            return;
+          }
+          res.end(JSON.stringify({ items: [] }));
+          return;
+        }
+
+        // Horóscopo do Dia por Signo (São Paulo) para o Letreiro
+        if (req.url && req.url.startsWith('/api/horoscopo')) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+          const cacheKey = `horoscopo_dia_${dateKey}`;
+          const cachedHor = apiResponseCache.get(cacheKey);
+          if (cachedHor && Date.now() - cachedHor.ts < 3600000) {
+            res.end(cachedHor.body);
+            return;
+          }
+          const signOrder = [
+            { key: 'aries', name: 'Áries', slug: 'aries' },
+            { key: 'touro', name: 'Touro', slug: 'touro' },
+            { key: 'gemeos', name: 'Gêmeos', slug: 'gemeos' },
+            { key: 'cancer', name: 'Câncer', slug: 'cancer' },
+            { key: 'leao', name: 'Leão', slug: 'leao' },
+            { key: 'virgem', name: 'Virgem', slug: 'virgem' },
+            { key: 'libra', name: 'Libra', slug: 'libra' },
+            { key: 'escorpiao', name: 'Escorpião', slug: 'escorpiao' },
+            { key: 'sagitario', name: 'Sagitário', slug: 'sagitario' },
+            { key: 'capricornio', name: 'Capricórnio', slug: 'capricornio' },
+            { key: 'aquario', name: 'Aquário', slug: 'aquario' },
+            { key: 'peixes', name: 'Peixes', slug: 'peixes' }
+          ];
+          const [y, mo, da] = dateKey.split('-').map(Number);
+          const dayNum = Math.floor(Date.UTC(y || 2026, (mo || 1) - 1, da || 1) / 86400000);
+          const todaySign = signOrder[((dayNum % 12) + 12) % 12];
+          const readingsBySign: Record<string, string> = {};
+          const decodeHtml = (s: string) => (s || '')
+            .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+            .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+            .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+            .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+            .replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          try {
+            const r = await fetch(`https://www.terra.com.br/vida-e-estilo/horoscopo/signos/${todaySign.slug}/`, {
+              signal: AbortSignal.timeout(5500),
+              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+            });
+            if (r.ok) {
+              const html = await r.text();
+              const pMatches = [...html.matchAll(/<p[^>]*>([\s\S]{45,950}?)<\/p>/gi)];
+              for (const pm of pMatches) {
+                const txt = decodeHtml(pm[1]);
+                if (
+                  txt.length >= 65 &&
+                  !/\?$/.test(txt) &&
+                  !/terra|cookie|privacidade|publicidade|assine|newsletter|copyright|veja as previsões para/i.test(txt)
+                ) {
+                  readingsBySign[todaySign.key] = txt.slice(0, 360);
+                  break;
+                }
+              }
+            }
+          } catch {}
+          if (!readingsBySign[todaySign.key]) {
+            try {
+              const jbR = await fetch(`https://joaobidu.com.br/horoscopo/signos/previsao-${todaySign.slug}/`, {
+                signal: AbortSignal.timeout(5500),
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+              });
+              if (jbR.ok) {
+                const html = await jbR.text();
+                const pMatches = [...html.matchAll(/<p[^>]*>([\s\S]{45,950}?)<\/p>/gi)];
+                for (const pm of pMatches) {
+                  const txt = decodeHtml(pm[1]);
+                  if (
+                    txt.length >= 65 &&
+                    !/\?$/.test(txt) &&
+                    !/cookie|privacidade|publicidade|newsletter|joão bidu/i.test(txt)
+                  ) {
+                    readingsBySign[todaySign.key] = txt.slice(0, 360);
+                    break;
+                  }
+                }
+              }
+            } catch {}
+          }
+          const payload = JSON.stringify({
+            dateKey,
+            signKey: todaySign.key,
+            signName: todaySign.name,
+            readingsBySign
+          });
+          apiResponseCache.set(cacheKey, { body: payload, ts: Date.now() });
+          res.end(payload);
           return;
         }
 

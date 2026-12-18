@@ -412,16 +412,12 @@ export default function App() {
       </div>
       <div id="goal3DBall" className="goal-3d-ball" aria-hidden="true">
         <img
+          className="goal-3d-ball-img"
           src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Soccer%20Ball.png"
           alt="Gol ao vivo"
+          width={34}
+          height={34}
           referrerPolicy="no-referrer"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src =
-              'data:image/svg+xml;utf8,' +
-              encodeURIComponent(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#1e293b" stroke-width="3"/><polygon points="32,14 43,22 39,36 25,36 21,22" fill="#0f172a"/><polygon points="32,2 40,8 32,14 24,8" fill="#0f172a"/><polygon points="58,24 52,32 43,22 50,13" fill="#0f172a"/><polygon points="6,24 14,13 21,22 12,32" fill="#0f172a"/><polygon points="18,54 14,43 25,36 30,48" fill="#0f172a"/><polygon points="46,54 34,48 39,36 50,43" fill="#0f172a"/></svg>'
-              );
-          }}
         />
       </div>
 
@@ -674,7 +670,10 @@ export default function App() {
                   { topic: 'milhas123', label: '123Milhas Promo' },
                   { topic: 'goal_mercado', label: 'Mercado da Bola' },
                   { topic: 'revistaoeste_noticias', label: 'Revista Oeste' },
-                  { topic: 'climatempo_noticias', label: 'Climatempo Notícias' }
+                  { topic: 'climatempo_noticias', label: 'Climatempo Notícias' },
+                  { topic: 'estradas_noticias', label: 'Estradas' },
+                  { topic: 'terra_noticias', label: 'Terra Notícias' },
+                  { topic: 'horoscopo_dia', label: 'Signo de Hoje' }
                 ]
                   .slice()
                   .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }))
@@ -1599,9 +1598,6 @@ export default function App() {
           <a href="https://wa.me/5511964773750" target="_blank" rel="noopener noreferrer">Anuncie</a>
         </div>
       </div>
-
-      {/* NOTIFICAÇÃO LATERAL DE OUVINTE CONECTADO ACIMA DO PLAYER (DIREITA) */}
-      <div id="listenerConnectToast" className="listener-connect-toast" aria-live="polite" role="status" />
 
       {/* STICKY BOTTOM PLAYER BAR - COMPACT MODERN BROADCAST STREAMING PLAYER */}
       <div className="player-bar" id="radioPlayerBar">

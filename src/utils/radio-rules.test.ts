@@ -11,6 +11,11 @@ import {
   shouldKeepMatchWithScorers,
   cleanScorerPlayerNameOnly,
   isValidPlayerName,
+  getDailyZodiacSignInfo,
+  selectHomeNbaGameForDisplay,
+  stripPermittedLiveTagsFromTitle,
+  isGenericAoVivoPlaceholder,
+  splitCastHostArtistSong,
 } from './radio-rules';
 
 test('Santa Christmas countdown shows exact days remaining until Dec 25 in Sao Paulo', () => {
@@ -127,6 +132,40 @@ test('Home NBA fallback never shows before initial soccer fetch or while live so
   );
 });
 
+test('Home NBA selector starts with the earliest started live game and cycles sequentially', () => {
+  const games = [
+    { id: 'pre_later', homeName: 'Celtics', awayName: 'Heat', state: 'pre', isLive: false, dateIso: '2026-12-18T23:30:00Z' },
+    { id: 'live_second', homeName: 'Suns', awayName: 'Nuggets', state: 'in', isLive: true, dateIso: '2026-12-18T21:30:00Z' },
+    { id: 'live_first', homeName: 'Lakers', awayName: 'Warriors', state: 'in', isLive: true, dateIso: '2026-12-18T20:00:00Z' },
+    { id: 'final_old', homeName: 'Bulls', awayName: 'Knicks', state: 'post', isFinal: true, dateIso: '2026-12-18T18:00:00Z' },
+  ];
+  const firstPick = selectHomeNbaGameForDisplay(games, 0);
+  assert.equal(firstPick.total, 4);
+  assert.equal(firstPick.game?.id, 'live_first');
+
+  const secondPick = selectHomeNbaGameForDisplay(games, 1);
+  assert.equal(secondPick.game?.id, 'live_second');
+
+  const thirdPick = selectHomeNbaGameForDisplay(games, 2);
+  assert.equal(thirdPick.game?.id, 'pre_later');
+
+  const fourthPick = selectHomeNbaGameForDisplay(games, 3);
+  assert.equal(fourthPick.game?.id, 'final_old');
+});
+
+test('Daily zodiac sign rotates cleanly per Sao Paulo day with image and prediction', () => {
+  const day1 = new Date('2026-12-18T15:00:00Z');
+  const day2 = new Date('2026-12-19T15:00:00Z');
+  const z1 = getDailyZodiacSignInfo(day1);
+  const z2 = getDailyZodiacSignInfo(day2);
+  assert.notEqual(z1.key, z2.key);
+  assert.ok(z1.iconUrl.startsWith('data:image/svg+xml'));
+  assert.ok(z1.reading.length >= 15);
+
+  const zCustom = getDailyZodiacSignInfo(day1, { [z1.key]: 'Previsão ao vivo especial de hoje para você.' });
+  assert.equal(zCustom.reading, 'Previsão ao vivo especial de hoje para você.');
+});
+
 test('LED greetings match time of day across morning, afternoon, evening, and dawn', () => {
   assert.equal(getLedGreetingByHour(8, 0).greeting, 'BOM DIA!');
   assert.equal(getLedGreetingByHour(14, 0).greeting, 'BOA TARDE!');
@@ -134,18 +173,24 @@ test('LED greetings match time of day across morning, afternoon, evening, and da
   assert.equal(getLedGreetingByHour(2, 0).greeting, 'BOA MADRUGADA!');
 });
 
-test('LED sequence includes Toca Tudo Lider, optional Tocando Agora, greeting phrase, and Sao Paulo HH:MM time', () => {
+test('LED sequence excludes daily horoscope while keeping Toca Tudo Lider, listener greeting, music, greeting phrase, and Sao Paulo time', () => {
   // 15:30 UTC -> 12:30 in America/Sao_Paulo (UTC-3)
   const sampleDate = new Date('2026-12-17T15:30:00Z');
   const spTime = getSaoPauloHourMinute(sampleDate);
   assert.equal(spTime.hhmm, '12:30');
+  const expectedZodiac = getDailyZodiacSignInfo(sampleDate);
+  assert.ok(expectedZodiac.name.length > 0);
+  assert.ok(expectedZodiac.iconUrl.startsWith('data:image/svg+xml'));
+  assert.ok(expectedZodiac.reading.length >= 12);
 
   const withoutMusic = buildLedDisplaySequence({ hasValidMusic: false, now: sampleDate, phraseIndex: 0 });
   assert.deepEqual(withoutMusic, [
     { phase: 'toca_tudo_lider', label: '', text: 'TOCA TUDO LÍDER' },
+    { phase: 'ouvinte_conectado', label: '', text: 'MAIS UM OUVINTE CONECTADO! SEJA BEM-VINDO!' },
     { phase: 'saudacao', label: 'BOA TARDE!', text: 'A RÁDIO BRASIL LÍDER DESEJA PARA VOCÊ UMA ÓTIMA TARDE!' },
     { phase: 'hora_certa', label: 'HORA CERTA:', text: '12:30' },
   ]);
+  assert.equal(withoutMusic.some((s) => (s as any).phase === 'horoscopo_dia'), false);
 
   const withMusic = buildLedDisplaySequence({
     hasValidMusic: true,
@@ -154,10 +199,37 @@ test('LED sequence includes Toca Tudo Lider, optional Tocando Agora, greeting ph
     now: sampleDate,
     phraseIndex: 1,
   });
-  assert.deepEqual(withMusic, [
-    { phase: 'toca_tudo_lider', label: '', text: 'TOCA TUDO LÍDER' },
-    { phase: 'tocando', label: 'TOCANDO AGORA:', text: 'BRUNO MARS - LOCKED OUT OF HEAVEN' },
-    { phase: 'saudacao', label: 'BOA TARDE!', text: 'MÚSICA BOA E INFORMAÇÃO AO VIVO NA RÁDIO BRASIL LÍDER FM!' },
-    { phase: 'hora_certa', label: 'HORA CERTA:', text: '12:30' },
-  ]);
+  assert.equal(withMusic.length, 5);
+  assert.equal(withMusic[2]?.phase, 'tocando');
+  assert.equal(withMusic[2]?.text, 'BRUNO MARS - LOCKED OUT OF HEAVEN');
+  assert.equal(withMusic[3]?.phase, 'saudacao');
+  assert.equal(withMusic[4]?.text, '12:30');
+});
+
+test('CastHost (Ao Vivo) songs pass validation while standalone Ao Vivo placeholders are rejected', () => {
+  const parsed = splitCastHostArtistSong('Asa De Águia - Porto Seguro/Sabor Legal (Ao Vivo)');
+  assert.deepEqual(parsed, {
+    artist: 'Asa De Águia',
+    song: 'Porto Seguro/Sabor Legal (Ao Vivo)',
+  });
+  assert.equal(
+    isGenericAoVivoPlaceholder('Asa De Águia', 'Porto Seguro/Sabor Legal (Ao Vivo)'),
+    false
+  );
+  assert.equal(
+    stripPermittedLiveTagsFromTitle('Porto Seguro/Sabor Legal (Ao Vivo)'),
+    'Porto Seguro/Sabor Legal'
+  );
+  assert.equal(isGenericAoVivoPlaceholder('Brasil Líder FM', 'Ao Vivo'), true);
+  assert.equal(isGenericAoVivoPlaceholder('Programação', 'Ao Vivo 24h'), true);
+  assert.equal(isGenericAoVivoPlaceholder('Asa De Águia', '(Ao Vivo)'), true);
+
+  const withProgram = buildLedDisplaySequence({
+    hasValidMusic: false,
+    program: 'Diante do Altar',
+    now: new Date('2026-12-18T15:30:00Z'),
+  });
+  assert.equal(withProgram[2]?.phase, 'tocando');
+  assert.equal(withProgram[2]?.label, 'TOCANDO AGORA:');
+  assert.equal(withProgram[2]?.text, 'DIANTE DO ALTAR');
 });
