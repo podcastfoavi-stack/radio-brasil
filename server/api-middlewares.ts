@@ -3,7 +3,9 @@ import crypto from 'crypto';
 import {
   isGenericAoVivoPlaceholder,
   stripPermittedLiveTagsFromTitle,
-  splitCastHostArtistSong
+  splitCastHostArtistSong,
+  decodeHtmlEntities,
+  parseGoogleNewsRssItems
 } from '../src/utils/radio-rules';
 
 const apiResponseCache = new Map<string, { body: string; ts: number }>();
@@ -821,14 +823,7 @@ export function registerFotmobAndMediaProxy(middlewares: any) {
           }).format(nowSP);
           const spMonth = spIsoDate.slice(5, 7);
           const spDay = spIsoDate.slice(8, 10);
-          const cleanHtmlText = (s: string) => String(s || '')
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/&nbsp;/g, ' ')
-            .replace(/&amp;/g, '&')
-            .replace(/&quot;/g, '"')
-            .replace(/&#0?39;|&apos;/g, "'")
-            .replace(/\s+/g, ' ')
-            .trim();
+          const cleanHtmlText = (s: string) => decodeHtmlEntities(s);
 
           let textPayload: any = null;
           let audioUrl = '';
@@ -13543,6 +13538,49 @@ export function registerExternalServices(middlewares: any) {
           }
           if (cachedTerra) {
             res.end(cachedTerra.body);
+            return;
+          }
+          res.end(JSON.stringify({ items: [] }));
+          return;
+        }
+
+        // Google Notícias Saúde (https://news.google.com/topics/CAAqJQgKIh9DQkFTRVFvSUwyMHZNR3QwTlRFU0JYQjBMVUpTS0FBUAE?hl=pt-BR&gl=BR&ceid=BR%3Apt-419)
+        if (req.url && req.url.startsWith('/api/google-news/saude')) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          const cachedGns = apiResponseCache.get('google_news_saude_v1');
+          if (cachedGns && Date.now() - cachedGns.ts < 300000) {
+            res.end(cachedGns.body);
+            return;
+          }
+          let items: ReturnType<typeof parseGoogleNewsRssItems> = [];
+          try {
+            const resp = await fetch(
+              'https://news.google.com/rss/topics/CAAqJQgKIh9DQkFTRVFvSUwyMHZNR3QwTlRFU0JYQjBMVUpTS0FBUAE?hl=pt-BR&gl=BR&ceid=BR:pt-419',
+              {
+                signal: AbortSignal.timeout(7000),
+                headers: {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                }
+              }
+            );
+            if (resp.ok) {
+              const xml = await resp.text();
+              items = parseGoogleNewsRssItems(xml, 30);
+            }
+          } catch {}
+          if (items.length > 0) {
+            const payload = JSON.stringify({
+              topic: 'Saúde - Google Notícias',
+              sourceUrl: 'https://news.google.com/topics/CAAqJQgKIh9DQkFTRVFvSUwyMHZNR3QwTlRFU0JYQjBMVUpTS0FBUAE?hl=pt-BR&gl=BR&ceid=BR%3Apt-419',
+              items
+            });
+            apiResponseCache.set('google_news_saude_v1', { body: payload, ts: Date.now() });
+            res.end(payload);
+            return;
+          }
+          if (cachedGns) {
+            res.end(cachedGns.body);
             return;
           }
           res.end(JSON.stringify({ items: [] }));

@@ -169,7 +169,8 @@ export type TickerTopicFilter =
   | 'climatempo_noticias'
   | 'estradas_noticias'
   | 'terra_noticias'
-  | 'horoscopo_dia';
+  | 'horoscopo_dia'
+  | 'google_news_saude';
 
 declare global {
   interface Window {
@@ -5811,6 +5812,8 @@ export function initRadioRuntime() {
   let currentEstradasNoticiasIdx = 0;
   let terraNoticiasList: Array<{ id?: string; title: string; link?: string }> = [];
   let currentTerraNoticiasIdx = 0;
+  let googleNewsSaudeList: Array<{ id?: string; title: string; source?: string; link?: string; pubDate?: string }> = [];
+  let currentGoogleNewsSaudeIdx = 0;
   let milhas123PromoData: {
     headline: string;
     minFlightValue?: string;
@@ -6014,7 +6017,8 @@ export function initRadioRuntime() {
     climatempo_noticias: '/api/climatempo/noticias',
     estradas_noticias: '/api/estradas/noticias',
     terra_noticias: '/api/terra/noticias',
-    horoscopo_dia: '/api/horoscopo'
+    horoscopo_dia: '/api/horoscopo',
+    google_news_saude: '/api/google-news/saude'
   };
 
   function wakeTickerForLoadedTopics(topics: TickerTopicFilter[]) {
@@ -6604,6 +6608,20 @@ export function initRadioRuntime() {
           wakeTickerForLoadedTopics(['horoscopo_dia']);
         }
         break;
+      case '/api/google-news/saude': {
+        const gnsItems = Array.isArray(d) ? d : (Array.isArray(d?.items) ? d.items : []);
+        if (gnsItems.length > 0) {
+          googleNewsSaudeList = gnsItems;
+          gnsItems.slice(0, 8).forEach((it: any) => {
+            if (it?.title) {
+              const srcTag = it.source ? ` (${escapeTickerText(it.source)})` : '';
+              allNewsPool.push(`<div class="ticker-item">${renderPortalLogoBadge('Google Notícias Saúde')} <span style="color:#ffffff; font-weight:600; margin-left:6px;">${escapeTickerText(it.title)}${srcTag}</span></div>`);
+            }
+          });
+          wakeTickerForLoadedTopics(['google_news_saude']);
+        }
+        break;
+      }
     }
   }
 
@@ -6703,7 +6721,8 @@ export function initRadioRuntime() {
           '/api/climatempo/noticias',
           '/api/estradas/noticias',
           '/api/terra/noticias',
-          '/api/horoscopo'
+          '/api/horoscopo',
+          '/api/google-news/saude'
         ];
         let cursor = 0;
         const workerCount = 3;
@@ -7334,7 +7353,8 @@ export function initRadioRuntime() {
     { topic: 'climatempo_noticias', label: 'Climatempo Notícias', state: 'climatempo_noticias' },
     { topic: 'estradas_noticias', label: 'Estradas', state: 'estradas_noticias' },
     { topic: 'terra_noticias', label: 'Terra Notícias', state: 'terra_noticias' },
-    { topic: 'horoscopo_dia', label: 'Signo de Hoje', state: 'horoscopo_dia' }
+    { topic: 'horoscopo_dia', label: 'Signo de Hoje', state: 'horoscopo_dia' },
+    { topic: 'google_news_saude', label: 'Google Notícias Saúde', state: 'google_news_saude' }
   ];
   const SORTED_PORTALS_LIST = [...RAW_PORTALS_LIST].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }));
 
@@ -7647,6 +7667,7 @@ export function initRadioRuntime() {
     if (topic === 'estradas_noticias') return state === 'estradas_noticias';
     if (topic === 'terra_noticias') return state === 'terra_noticias';
     if (topic === 'horoscopo_dia') return state === 'horoscopo_dia';
+    if (topic === 'google_news_saude') return state === 'google_news_saude';
     return true;
   }
 
@@ -7738,6 +7759,7 @@ export function initRadioRuntime() {
     if (state === 'estradas_noticias') return 'estradas_noticias';
     if (state === 'terra_noticias') return 'terra_noticias';
     if (state === 'horoscopo_dia') return 'horoscopo_dia';
+    if (state === 'google_news_saude') return 'google_news_saude';
     return null;
   }
 
@@ -8951,6 +8973,7 @@ export function initRadioRuntime() {
                 `<strong style="color:var(--yellow); font-weight:800;">${escapeTickerText(cleanTitle || devocionalDoDia.title)}</strong>` +
                 (devocionalDoDia.verse ? ` — <span style="color:#ffffff; font-weight:700;">${escapeTickerText(devocionalDoDia.verse)}</span>` : '') +
                 (devocionalDoDia.reflection ? ` <span style="color:#e2e8f0; font-weight:600; margin-left:4px;">${escapeTickerText(devocionalDoDia.reflection)}</span>` : '') +
+                (devocionalDoDia.author ? ` <span style="color:#94a3b8; font-weight:600; margin-left:6px;">(${escapeTickerText(devocionalDoDia.author)})</span>` : '') +
               `</div>`
             ];
           } else {
@@ -10108,6 +10131,20 @@ export function initRadioRuntime() {
           }
           break;
         }
+        case 'google_news_saude': {
+          label = "GOOGLE SAÚDE"; className = "ticker-label lbl-info";
+          if (googleNewsSaudeList.length > 0) {
+            const it = googleNewsSaudeList[currentGoogleNewsSaudeIdx % googleNewsSaudeList.length];
+            currentGoogleNewsSaudeIdx = (currentGoogleNewsSaudeIdx + 1) % googleNewsSaudeList.length;
+            const sourceBadge = it.source
+              ? `<span style="background:rgba(0,156,59,0.28); color:var(--green-glow); font-weight:900; font-size:10.5px; padding:1px 6px; border-radius:4px; margin-right:6px;">${escapeTickerText(it.source)}</span>`
+              : '';
+            items = [
+              `<div class="ticker-item">${sourceBadge}<strong style="color:#ffffff; font-weight:800;">${escapeTickerText(it.title)}</strong></div>`
+            ];
+          }
+          break;
+        }
       }
       if (items && items.length > 0) return { state, label, className, items, isFallback: false };
       attempts++;
@@ -10293,6 +10330,7 @@ export function initRadioRuntime() {
             });
           }
           devocionalFilaHora = true;
+          wakeTickerForLoadedTopics(['presente_diario']);
         }
       }
     } catch {}
@@ -11541,6 +11579,7 @@ export function initRadioRuntime() {
     pushLive(climatempoNoticiasList, 'Climatempo');
     pushLive(estradasNoticiasList, 'Estradas');
     pushLive(terraNoticiasList, 'Terra Notícias');
+    pushLive(googleNewsSaudeList, 'Google Notícias Saúde');
 
     if (liveCombined.length > 0) {
       allNewsPool = liveCombined.map(it =>

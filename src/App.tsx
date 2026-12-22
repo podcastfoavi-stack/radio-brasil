@@ -673,7 +673,8 @@ export default function App() {
                   { topic: 'climatempo_noticias', label: 'Climatempo Notícias' },
                   { topic: 'estradas_noticias', label: 'Estradas' },
                   { topic: 'terra_noticias', label: 'Terra Notícias' },
-                  { topic: 'horoscopo_dia', label: 'Signo de Hoje' }
+                  { topic: 'horoscopo_dia', label: 'Signo de Hoje' },
+                  { topic: 'google_news_saude', label: 'Google Notícias Saúde' }
                 ]
                   .slice()
                   .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }))

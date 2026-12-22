@@ -16,6 +16,8 @@ import {
   stripPermittedLiveTagsFromTitle,
   isGenericAoVivoPlaceholder,
   splitCastHostArtistSong,
+  decodeHtmlEntities,
+  parseGoogleNewsRssItems,
 } from './radio-rules';
 
 test('Santa Christmas countdown shows exact days remaining until Dec 25 in Sao Paulo', () => {
@@ -233,3 +235,42 @@ test('CastHost (Ao Vivo) songs pass validation while standalone Ao Vivo placehol
   assert.equal(withProgram[2]?.label, 'TOCANDO AGORA:');
   assert.equal(withProgram[2]?.text, 'DIANTE DO ALTAR');
 });
+
+test('decodeHtmlEntities and parseGoogleNewsRssItems clean CDATA, entities, source suffixes, and duplicates', () => {
+  assert.equal(
+    decodeHtmlEntities('<p>Sa&uacute;de &ndash; &ldquo;Nova vacina&rdquo; &#8211; 100% segura</p>'),
+    'Saúde – “Nova vacina” – 100% segura'
+  );
+  const sampleXml = `
+    <rss version="2.0"><channel>
+      <item>
+        <title><![CDATA[São Paulo bate 1 mil casos de Mpox; filas para vacinação - CNN Brasil]]></title>
+        <link>https://news.google.com/rss/articles/abc123</link>
+        <pubDate>Mon, 21 Dec 2026 19:45:58 GMT</pubDate>
+        <source url="https://www.cnnbrasil.com.br">CNN Brasil</source>
+      </item>
+      <item>
+        <title>São Paulo bate 1 mil casos de Mpox; filas para vacinação - CNN Brasil</title>
+        <link>https://news.google.com/rss/articles/dup</link>
+        <source>CNN Brasil</source>
+      </item>
+      <item>
+        <title>Nova campanha de preven&ccedil;&atilde;o refor&ccedil;a atendimento nos postos - G1</title>
+        <link>javascript:alert(1)</link>
+        <pubDate>Tue, 22 Dec 2026 10:00:00 GMT</pubDate>
+      </item>
+      <item>
+        <title>Curto</title>
+        <link>https://example.com</link>
+      </item>
+    </channel></rss>
+  `;
+  const parsed = parseGoogleNewsRssItems(sampleXml, 10);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].title, 'São Paulo bate 1 mil casos de Mpox; filas para vacinação');
+  assert.equal(parsed[0].source, 'CNN Brasil');
+  assert.equal(parsed[0].link, 'https://news.google.com/rss/articles/abc123');
+  assert.equal(parsed[1].source, 'G1');
+  assert.equal(parsed[1].link, '');
+});
+

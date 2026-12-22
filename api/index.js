@@ -68,6 +68,56 @@ function splitCastHostArtistSong(rawTitle) {
   if (!artist || !song) return null;
   return { artist, song };
 }
+function decodeHtmlEntities(raw) {
+  return String(raw || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+    const code = parseInt(hex, 16);
+    return Number.isFinite(code) && code >= 0 && code <= 1114111 ? String.fromCodePoint(code) : "";
+  }).replace(/&#(\d+);/g, (_, dec) => {
+    const code = Number(dec);
+    return Number.isFinite(code) && code >= 0 && code <= 1114111 ? String.fromCodePoint(code) : "";
+  }).replace(/&nbsp;/gi, " ").replace(/&ndash;/gi, "\u2013").replace(/&mdash;/gi, "\u2014").replace(/&ldquo;/gi, "\u201C").replace(/&rdquo;/gi, "\u201D").replace(/&lsquo;/gi, "\u2018").replace(/&rsquo;/gi, "\u2019").replace(/&hellip;/gi, "\u2026").replace(/&aacute;/g, "\xE1").replace(/&Aacute;/g, "\xC1").replace(/&agrave;/g, "\xE0").replace(/&Agrave;/g, "\xC0").replace(/&acirc;/g, "\xE2").replace(/&Acirc;/g, "\xC2").replace(/&atilde;/g, "\xE3").replace(/&Atilde;/g, "\xC3").replace(/&eacute;/g, "\xE9").replace(/&Eacute;/g, "\xC9").replace(/&ecirc;/g, "\xEA").replace(/&Ecirc;/g, "\xCA").replace(/&iacute;/g, "\xED").replace(/&Iacute;/g, "\xCD").replace(/&oacute;/g, "\xF3").replace(/&Oacute;/g, "\xD3").replace(/&ocirc;/g, "\xF4").replace(/&Ocirc;/g, "\xD4").replace(/&otilde;/g, "\xF5").replace(/&Otilde;/g, "\xD5").replace(/&uacute;/g, "\xFA").replace(/&Uacute;/g, "\xDA").replace(/&ccedil;/g, "\xE7").replace(/&Ccedil;/g, "\xC7").replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&amp;/gi, "&").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+function parseGoogleNewsRssItems(xml, maxItems = 30) {
+  const safeMax = Math.max(1, Math.min(100, Math.floor(maxItems || 30)));
+  const items = [];
+  const seen = /* @__PURE__ */ new Set();
+  const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+  let match;
+  while ((match = itemRe.exec(String(xml || ""))) !== null && items.length < safeMax) {
+    const block = match[1];
+    const titleRaw = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "";
+    const linkRaw = block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || "";
+    const pubDateRaw = block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || "";
+    const sourceRaw = block.match(/<source\b[^>]*>([\s\S]*?)<\/source>/i)?.[1] || "";
+    let title = decodeHtmlEntities(titleRaw);
+    let source = decodeHtmlEntities(sourceRaw);
+    if (source) {
+      const escapedSource = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const suffixRe = new RegExp(`\\s*[-\u2013\u2014|]\\s*${escapedSource}\\s*$`, "i");
+      title = title.replace(suffixRe, "").trim();
+    } else {
+      const trailingMatch = title.match(/^(.{18,}?)\s+[-–—]\s+([^-–—]{2,45})$/);
+      if (trailingMatch) {
+        title = trailingMatch[1].trim();
+        source = trailingMatch[2].trim();
+      }
+    }
+    if (title.length < 15) continue;
+    const dedupeKey = title.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    const decodedLink = decodeHtmlEntities(linkRaw);
+    const link = /^https?:\/\//i.test(decodedLink) ? decodedLink : "";
+    items.push({
+      id: `gnews_saude_${items.length + 1}`,
+      title,
+      source: source || "Google Not\xEDcias",
+      link,
+      pubDate: decodeHtmlEntities(pubDateRaw)
+    });
+  }
+  return items;
+}
 
 // server/api-middlewares.ts
 var apiResponseCache = /* @__PURE__ */ new Map();
@@ -830,7 +880,7 @@ function registerFotmobAndMediaProxy(middlewares) {
       }).format(nowSP);
       const spMonth = spIsoDate.slice(5, 7);
       const spDay = spIsoDate.slice(8, 10);
-      const cleanHtmlText = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+      const cleanHtmlText = (s) => decodeHtmlEntities(s);
       let textPayload = null;
       let audioUrl = "";
       try {
@@ -7940,7 +7990,7 @@ function registerExternalServices(middlewares) {
         res.end(cachedLance.body);
         return;
       }
-      const decodeHtmlEntities2 = (s) => s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const decodeHtmlEntities3 = (s) => s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const items = [];
       const seen = /* @__PURE__ */ new Set();
       try {
@@ -7954,7 +8004,7 @@ function registerExternalServices(middlewares) {
           let m;
           while ((m = aRe.exec(html)) !== null && items.length < 20) {
             const hM = m[2].match(/<h[234][^>]*>([\s\S]*?)<\/h[234]>/i);
-            const title = decodeHtmlEntities2(hM ? hM[1] : m[2]);
+            const title = decodeHtmlEntities3(hM ? hM[1] : m[2]);
             if (title.length > 22 && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
               const link = m[1].startsWith("http") ? m[1] : `https://www.lance.com.br${m[1]}`;
@@ -7964,7 +8014,7 @@ function registerExternalServices(middlewares) {
           if (items.length === 0) {
             const hRe = /<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi;
             while ((m = hRe.exec(html)) !== null && items.length < 20) {
-              const title = decodeHtmlEntities2(m[1]);
+              const title = decodeHtmlEntities3(m[1]);
               if (title.length > 22 && !seen.has(title.toLowerCase())) {
                 seen.add(title.toLowerCase());
                 items.push({ id: `lance_${items.length + 1}`, title, link: "https://www.lance.com.br/mais-noticias" });
@@ -7991,7 +8041,7 @@ function registerExternalServices(middlewares) {
         res.end(cachedSol.body);
         return;
       }
-      const decodeHtmlEntities2 = (s) => s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const decodeHtmlEntities3 = (s) => s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const items = [];
       const seen = /* @__PURE__ */ new Set();
       try {
@@ -8003,7 +8053,7 @@ function registerExternalServices(middlewares) {
           const feedJson = await feedRes.json();
           const entries = Array.isArray(feedJson?.feed?.entry) ? feedJson.feed.entry : [];
           for (const entry of entries) {
-            const title = decodeHtmlEntities2(String(entry?.title?.$t || ""));
+            const title = decodeHtmlEntities3(String(entry?.title?.$t || ""));
             const altLink = Array.isArray(entry?.link) ? entry.link.find((l) => l?.rel === "alternate")?.href : "";
             if (title.length > 14 && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
@@ -8029,7 +8079,7 @@ function registerExternalServices(middlewares) {
             let m;
             while ((m = hRe.exec(html)) !== null && items.length < 25) {
               const hrefM = m[1].match(/href=["']([^"']+)["']/i);
-              const title = decodeHtmlEntities2(m[1]);
+              const title = decodeHtmlEntities3(m[1]);
               if (title.length > 22 && !/^(trending|pages|follow us|read more|as notícias de soledade)/i.test(title) && !seen.has(title.toLowerCase())) {
                 seen.add(title.toLowerCase());
                 items.push({ id: `sol_${items.length + 1}`, title, link: hrefM ? hrefM[1] : "https://www.soledadenoticias.com.br/" });
@@ -8056,7 +8106,7 @@ function registerExternalServices(middlewares) {
         res.end(cachedCor.body);
         return;
       }
-      const decodeHtmlEntities2 = (s) => s.replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const decodeHtmlEntities3 = (s) => s.replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const items = [];
       const seen = /* @__PURE__ */ new Set();
       try {
@@ -8070,7 +8120,7 @@ function registerExternalServices(middlewares) {
           let m;
           while ((m = hRe.exec(html)) !== null && items.length < 20) {
             const hrefM = m[1].match(/href=["']([^"']+)["']/i);
-            const title = decodeHtmlEntities2(m[1]);
+            const title = decodeHtmlEntities3(m[1]);
             if (title.length > 22 && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
               const rawL = hrefM ? hrefM[1] : "";
@@ -11018,7 +11068,7 @@ function registerExternalServices(middlewares) {
       res.end(bodyStr);
       return;
     }
-    const decodeHtmlEntities = (s) => (s || "").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&aacute;/g, "\xE1").replace(/&Aacute;/g, "\xC1").replace(/&eacute;/g, "\xE9").replace(/&Eacute;/g, "\xC9").replace(/&iacute;/g, "\xED").replace(/&Iacute;/g, "\xCD").replace(/&oacute;/g, "\xF3").replace(/&Oacute;/g, "\xD3").replace(/&uacute;/g, "\xFA").replace(/&Uacute;/g, "\xDA").replace(/&atilde;/g, "\xE3").replace(/&Atilde;/g, "\xC3").replace(/&otilde;/g, "\xF5").replace(/&Otilde;/g, "\xD5").replace(/&acirc;/g, "\xE2").replace(/&ecirc;/g, "\xEA").replace(/&ocirc;/g, "\xF4").replace(/&ccedil;/g, "\xE7").replace(/&Ccedil;/g, "\xC7").replace(/&ndash;/g, "\u2013").replace(/&mdash;/g, "\u2014").replace(/&lsquo;|&rsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const decodeHtmlEntities2 = (s) => (s || "").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&aacute;/g, "\xE1").replace(/&Aacute;/g, "\xC1").replace(/&eacute;/g, "\xE9").replace(/&Eacute;/g, "\xC9").replace(/&iacute;/g, "\xED").replace(/&Iacute;/g, "\xCD").replace(/&oacute;/g, "\xF3").replace(/&Oacute;/g, "\xD3").replace(/&uacute;/g, "\xFA").replace(/&Uacute;/g, "\xDA").replace(/&atilde;/g, "\xE3").replace(/&Atilde;/g, "\xC3").replace(/&otilde;/g, "\xF5").replace(/&Otilde;/g, "\xD5").replace(/&acirc;/g, "\xE2").replace(/&ecirc;/g, "\xEA").replace(/&ocirc;/g, "\xF4").replace(/&ccedil;/g, "\xE7").replace(/&Ccedil;/g, "\xC7").replace(/&ndash;/g, "\u2013").replace(/&mdash;/g, "\u2014").replace(/&lsquo;|&rsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (req.url && req.url.startsWith("/api/perdigao/receitas")) {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Access-Control-Allow-Origin", "*");
@@ -11127,7 +11177,7 @@ function registerExternalServices(middlewares) {
             const imgM = inner.match(/data-src=["']([^"']+)["']|src=["'](https?:\/\/[^"']+)["']/i);
             const altM = inner.match(/alt=["']([^"']+)["']/i);
             const titleM = inner.match(/<(?:h2|h3|span)[^>]*class="[^"]*(?:title|name)[^"]*"[^>]*>([\s\S]*?)<\/(?:h2|h3|span)>/i);
-            const nome = decodeHtmlEntities((titleM ? titleM[1].replace(/<[^>]+>/g, "") : altM ? altM[1] : "").trim());
+            const nome = decodeHtmlEntities2((titleM ? titleM[1].replace(/<[^>]+>/g, "") : altM ? altM[1] : "").trim());
             if (!nome || seen.has(nome.toLowerCase())) continue;
             seen.add(nome.toLowerCase());
             const rawImg = imgM ? imgM[1] || imgM[2] || "" : "";
@@ -11226,7 +11276,7 @@ function registerExternalServices(middlewares) {
           while ((m = spRe.exec(html)) !== null && items.length < 24) {
             const href = m[1].trim();
             const img = m[2].trim();
-            const nome = decodeHtmlEntities(m[3].replace(/<[^>]+>/g, "").trim());
+            const nome = decodeHtmlEntities2(m[3].replace(/<[^>]+>/g, "").trim());
             if (!nome || seen.has(nome.toLowerCase())) continue;
             seen.add(nome.toLowerCase());
             items.push({
@@ -11622,7 +11672,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && items.length < 25) {
             const blk = m[1];
@@ -11673,7 +11723,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && items.length < 25) {
             const blk = m[1];
@@ -11726,7 +11776,7 @@ function registerExternalServices(middlewares) {
           let m;
           while ((m = hRe.exec(html)) !== null && items.length < 20) {
             const link = m[1].trim();
-            const title = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+            const title = decodeHtmlEntities2(m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
             if (title && title.length >= 18 && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
               items.push({ id: `pcpb_${items.length + 1}`, title, summary: "", pubDate: "", link, category: "Seguran\xE7a P\xFAblica" });
@@ -11747,7 +11797,7 @@ function registerExternalServices(middlewares) {
               const tm = blk.match(/<title>([\s\S]*?)<\/title>/i);
               const lm = blk.match(/<link>([\s\S]*?)<\/link>/i);
               const pm = blk.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-              const rawTitle = tm ? decodeHtmlEntities(tm[1]) : "";
+              const rawTitle = tm ? decodeHtmlEntities2(tm[1]) : "";
               const cleanTitle = rawTitle.replace(/\s+-\s+[^-]+$/, "").trim();
               if (cleanTitle) {
                 items.push({
@@ -11804,13 +11854,13 @@ function registerExternalServices(middlewares) {
           const j = await jsonRes.value.json();
           const arr = Array.isArray(j?.items) ? j.items : Array.isArray(j?.results) ? j.results : [];
           for (const n of arr.slice(0, 20)) {
-            const title = decodeHtmlEntities(String(n?.title || n?.headline || "").trim());
+            const title = decodeHtmlEntities2(String(n?.title || n?.headline || "").trim());
             if (title) {
               const pathRaw = String(n?.url || n?.path || "");
               items.push({
                 id: `enel_${items.length + 1}`,
                 title,
-                summary: decodeHtmlEntities(String(n?.description || n?.abstract || "").trim()).slice(0, 170),
+                summary: decodeHtmlEntities2(String(n?.description || n?.abstract || "").trim()).slice(0, 170),
                 pubDate: String(n?.date || n?.publishedDate || "").trim(),
                 link: pathRaw.startsWith("http") ? pathRaw : pathRaw ? `https://www.enel.com.br${pathRaw}` : "https://www.enel.com.br/pt/midia/noticias.html",
                 category: "Energia & Servi\xE7os"
@@ -11825,7 +11875,7 @@ function registerExternalServices(middlewares) {
           let m;
           while ((m = cardRe.exec(html)) !== null && items.length < 20) {
             const href = m[1].trim();
-            const title = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+            const title = decodeHtmlEntities2(m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
             if (title && title.length >= 16 && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
               items.push({
@@ -11888,8 +11938,8 @@ function registerExternalServices(middlewares) {
             const hM = blk.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/i);
             const pM = blk.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
             const link = linkM ? linkM[1].trim() : "https://www.fuxicogospel.com.br/ultimas-noticias/";
-            const title = hM ? decodeHtmlEntities(hM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
-            const summary = pM ? decodeHtmlEntities(pM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            const title = hM ? decodeHtmlEntities2(hM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            const summary = pM ? decodeHtmlEntities2(pM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
             if (title && title.length > 10 && !/^ultimas noticias$/i.test(title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")) && !seen.has(title.toLowerCase())) {
               seen.add(title.toLowerCase());
               items.push({ id: `fuxico_a_${items.length + 1}`, title, summary: summary.slice(0, 170), pubDate: "", link, category: "Fuxico Gospel" });
@@ -11900,7 +11950,7 @@ function registerExternalServices(middlewares) {
             let hm;
             while ((hm = aHeadRe.exec(html)) !== null && items.length < 25) {
               const link = hm[1].trim();
-              const title = decodeHtmlEntities(hm[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+              const title = decodeHtmlEntities2(hm[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
               if (title && title.length > 10 && !seen.has(title.toLowerCase())) {
                 seen.add(title.toLowerCase());
                 items.push({ id: `fuxico_h_${items.length + 1}`, title, summary: "", pubDate: "", link, category: "Fuxico Gospel" });
@@ -11914,7 +11964,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && items.length < 25) {
             const blk = m[1];
@@ -11965,7 +12015,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && items.length < 25) {
             const blk = m[1];
@@ -12016,7 +12066,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && items.length < 25) {
             const blk = m[1];
@@ -12067,7 +12117,7 @@ function registerExternalServices(middlewares) {
           let m;
           const extractTag = (block, tag) => {
             const tm = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i"));
-            return tm ? decodeHtmlEntities(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            return tm ? decodeHtmlEntities2(tm[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
           };
           while ((m = itemRe.exec(xml)) !== null && news.length < 30) {
             const blk = m[1];
@@ -12196,7 +12246,7 @@ function registerExternalServices(middlewares) {
               if (vidM && vidM[1]) {
                 listVideos.push({
                   videoId: vidM[1].trim(),
-                  title: titleM ? decodeHtmlEntities(titleM[1].trim()) : "Brasil L\xEDder TV",
+                  title: titleM ? decodeHtmlEntities2(titleM[1].trim()) : "Brasil L\xEDder TV",
                   durationSec: 240
                 });
               }
@@ -12429,7 +12479,7 @@ function registerExternalServices(middlewares) {
             const linkM = blk.match(/<a[^>]+href="([^"]+)"/i);
             const discM = blk.match(/-\d+%/);
             const prices = [...blk.matchAll(/R\$\s*[\d.,]+/g)].map((m) => m[0].replace(/\s+/g, " ").trim());
-            const dest = titM ? decodeHtmlEntities(titM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
+            const dest = titM ? decodeHtmlEntities2(titM[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) : "";
             if (dest && prices.length > 0 && !seenDest.has(dest.toLowerCase())) {
               seenDest.add(dest.toLowerCase());
               const pFrom = prices.length >= 2 ? prices[0] : "";
@@ -12700,6 +12750,48 @@ function registerExternalServices(middlewares) {
       }
       if (cachedTerra) {
         res.end(cachedTerra.body);
+        return;
+      }
+      res.end(JSON.stringify({ items: [] }));
+      return;
+    }
+    if (req.url && req.url.startsWith("/api/google-news/saude")) {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      const cachedGns = apiResponseCache.get("google_news_saude_v1");
+      if (cachedGns && Date.now() - cachedGns.ts < 3e5) {
+        res.end(cachedGns.body);
+        return;
+      }
+      let items = [];
+      try {
+        const resp = await fetch(
+          "https://news.google.com/rss/topics/CAAqJQgKIh9DQkFTRVFvSUwyMHZNR3QwTlRFU0JYQjBMVUpTS0FBUAE?hl=pt-BR&gl=BR&ceid=BR:pt-419",
+          {
+            signal: AbortSignal.timeout(7e3),
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            }
+          }
+        );
+        if (resp.ok) {
+          const xml = await resp.text();
+          items = parseGoogleNewsRssItems(xml, 30);
+        }
+      } catch {
+      }
+      if (items.length > 0) {
+        const payload = JSON.stringify({
+          topic: "Sa\xFAde - Google Not\xEDcias",
+          sourceUrl: "https://news.google.com/topics/CAAqJQgKIh9DQkFTRVFvSUwyMHZNR3QwTlRFU0JYQjBMVUpTS0FBUAE?hl=pt-BR&gl=BR&ceid=BR%3Apt-419",
+          items
+        });
+        apiResponseCache.set("google_news_saude_v1", { body: payload, ts: Date.now() });
+        res.end(payload);
+        return;
+      }
+      if (cachedGns) {
+        res.end(cachedGns.body);
         return;
       }
       res.end(JSON.stringify({ items: [] }));

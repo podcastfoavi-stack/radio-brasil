@@ -589,3 +589,102 @@ export function buildLedDisplaySequence(opts: {
   });
   return sequence;
 }
+
+export interface GoogleNewsRssItem {
+  id: string;
+  title: string;
+  source: string;
+  link: string;
+  pubDate: string;
+}
+
+export function decodeHtmlEntities(raw: string): string {
+  return String(raw || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&mdash;/gi, '—')
+    .replace(/&ldquo;/gi, '“')
+    .replace(/&rdquo;/gi, '”')
+    .replace(/&lsquo;/gi, '‘')
+    .replace(/&rsquo;/gi, '’')
+    .replace(/&hellip;/gi, '…')
+    .replace(/&aacute;/g, 'á').replace(/&Aacute;/g, 'Á')
+    .replace(/&agrave;/g, 'à').replace(/&Agrave;/g, 'À')
+    .replace(/&acirc;/g, 'â').replace(/&Acirc;/g, 'Â')
+    .replace(/&atilde;/g, 'ã').replace(/&Atilde;/g, 'Ã')
+    .replace(/&eacute;/g, 'é').replace(/&Eacute;/g, 'É')
+    .replace(/&ecirc;/g, 'ê').replace(/&Ecirc;/g, 'Ê')
+    .replace(/&iacute;/g, 'í').replace(/&Iacute;/g, 'Í')
+    .replace(/&oacute;/g, 'ó').replace(/&Oacute;/g, 'Ó')
+    .replace(/&ocirc;/g, 'ô').replace(/&Ocirc;/g, 'Ô')
+    .replace(/&otilde;/g, 'õ').replace(/&Otilde;/g, 'Õ')
+    .replace(/&uacute;/g, 'ú').replace(/&Uacute;/g, 'Ú')
+    .replace(/&ccedil;/g, 'ç').replace(/&Ccedil;/g, 'Ç')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseGoogleNewsRssItems(xml: string, maxItems: number = 30): GoogleNewsRssItem[] {
+  const safeMax = Math.max(1, Math.min(100, Math.floor(maxItems || 30)));
+  const items: GoogleNewsRssItem[] = [];
+  const seen = new Set<string>();
+  const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = itemRe.exec(String(xml || ''))) !== null && items.length < safeMax) {
+    const block = match[1];
+    const titleRaw = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
+    const linkRaw = block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '';
+    const pubDateRaw = block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '';
+    const sourceRaw = block.match(/<source\b[^>]*>([\s\S]*?)<\/source>/i)?.[1] || '';
+
+    let title = decodeHtmlEntities(titleRaw);
+    let source = decodeHtmlEntities(sourceRaw);
+
+    if (source) {
+      const escapedSource = source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const suffixRe = new RegExp(`\\s*[-–—|]\\s*${escapedSource}\\s*$`, 'i');
+      title = title.replace(suffixRe, '').trim();
+    } else {
+      const trailingMatch = title.match(/^(.{18,}?)\s+[-–—]\s+([^-–—]{2,45})$/);
+      if (trailingMatch) {
+        title = trailingMatch[1].trim();
+        source = trailingMatch[2].trim();
+      }
+    }
+
+    if (title.length < 15) continue;
+    const dedupeKey = title.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const decodedLink = decodeHtmlEntities(linkRaw);
+    const link = /^https?:\/\//i.test(decodedLink) ? decodedLink : '';
+
+    items.push({
+      id: `gnews_saude_${items.length + 1}`,
+      title,
+      source: source || 'Google Notícias',
+      link,
+      pubDate: decodeHtmlEntities(pubDateRaw),
+    });
+  }
+
+  return items;
+}
+
